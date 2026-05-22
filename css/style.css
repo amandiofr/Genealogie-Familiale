@@ -192,6 +192,18 @@ nav button.active{background:var(--ink);color:var(--bg);}
 .role-badge.editeur{background:#e8f0ee;color:#2a6a5a;}
 .role-badge.lecteur{background:var(--bg2);color:var(--ink3);}
 
+/* ── NEWS ────────────────────────────────────────────────── */
+.news-row{display:grid;grid-template-columns:85px 1fr 110px 72px;align-items:baseline;gap:.4rem;padding:.45rem .1rem;min-width:0;}
+.nr-type{font-size:.7rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.nr-desc{font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.nr-author{font-size:.72rem;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.nr-date{font-size:.68rem;color:var(--ink3);white-space:nowrap;text-align:right;}
+@media(max-width:600px){
+  .news-row{display:block;overflow:visible;}
+  .news-row>span{display:inline;}
+  .nr-type,.nr-desc,.nr-author,.nr-date{white-space:normal;overflow:visible;text-overflow:clip;font-size:.8rem;}
+}
+
 /* ── EXPORT ──────────────────────────────────────────────── */
 .export-btn{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;cursor:pointer;width:100%;text-align:left;transition:all .15s;font-family:'DM Sans',sans-serif;margin-bottom:7px;text-decoration:none;}
 .export-btn:hover{border-color:var(--accent2);}

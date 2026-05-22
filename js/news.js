@@ -23,13 +23,16 @@ async function loadNews(offset = 0) {
       const hash = hashMap[log.type];
       const href = hash && log.object_id && log.action !== 'suppression' ? `#${hash}/${log.object_id}` : null;
       const border = i < logs.length - 1 ? 'border-bottom:1px solid var(--border);' : '';
-      const inner = `<span style="font-size:.7rem;color:${color};font-weight:600;min-width:70px;">${encodeHTML(typeLbl)}</span>
-        <span style="font-size:.82rem;flex:1;">${encodeHTML(log.description)}</span>
-        ${log.auteur ? `<span style="font-size:.72rem;color:var(--ink3);">${encodeHTML(log.auteur)}</span>` : ''}
-        <span style="font-size:.68rem;color:var(--ink3);white-space:nowrap;">${date}</span>`;
+      const prenomPrefix = (log.type === 'evenement' && log.event_prenoms?.length)
+        ? `<span style="color:var(--ink2);">${encodeHTML(log.event_prenoms.join(', '))}</span> · `
+        : '';
+      const inner = `<span class="nr-type" style="color:${color};">${encodeHTML(typeLbl)}</span>
+        <span class="nr-desc">${prenomPrefix}${encodeHTML(log.description)}</span>
+        <span class="nr-author">${encodeHTML(log.auteur||'')}</span>
+        <span class="nr-date">${date}</span>`;
       return href
-        ? `<a href="${href}" style="display:flex;align-items:baseline;gap:.5rem;padding:.45rem .1rem;${border}text-decoration:none;color:inherit;cursor:pointer;">${inner}</a>`
-        : `<div style="display:flex;align-items:baseline;gap:.5rem;padding:.45rem .1rem;${border}">${inner}</div>`;
+        ? `<a href="${href}" class="news-row" style="${border}text-decoration:none;color:inherit;cursor:pointer;">${inner}</a>`
+        : `<div class="news-row" style="${border}">${inner}</div>`;
     }).join('');
 
     if (offset === 0) {
