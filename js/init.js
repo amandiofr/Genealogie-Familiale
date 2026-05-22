@@ -362,8 +362,8 @@ function showView(name) {
   // Marquer le bouton nav actif
   const navBtn = document.querySelector(`nav button[data-view="${name}"]`);
   if (navBtn) navBtn.classList.add('active');
-  if (name.startsWith('admin-') && name !== 'quality') document.getElementById('nav-admin')?.classList.add('active');
-  const _plusViews = ['anecdotes','list','tresors','recettes','autos','timeline','news','quality'];
+  if (name.startsWith('admin-') || name === 'quality') document.getElementById('nav-admin')?.classList.add('active');
+  const _plusViews = ['tresors','recettes','autos','timeline'];
   if (_plusViews.includes(name)) document.getElementById('nav-plus')?.classList.add('active');
   // Charger les données
   if (name==='tree')             { centerTree(); }

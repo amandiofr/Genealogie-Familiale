@@ -36,8 +36,11 @@ async function openEvent(id){
     <div class="modal-ti"><div class="modal-name">${e.titre}</div></div>
     <button class="modal-close" onclick="closeOverlay('modal-person-view-overlay')">✕</button>
   </div><div class="modal-bd">`;
-  if(e.date_debut||e.lieu){
+  {
+    const evtIcon = EVT_ICONS[e.type] || '📌';
+    const evtLabel = T('evt_' + (e.type||'autre')) || e.type;
     html+=`<div class="modal-section"><div class="sec-title">${T('sec_info')}</div>`;
+    html+=`<div class="info-row"><span class="info-icon">${evtIcon}</span><span class="info-label">${T('form_type')}</span><span class="info-val">${evtLabel}</span></div>`;
     if(e.date_debut) html+=`<div class="info-row"><span class="info-icon">📅</span><span class="info-label">${T('lbl_date')}</span><span class="info-val">${fmtDate(e.date_debut)}${e.date_fin&&e.date_fin!==e.date_debut?' → '+fmtDate(e.date_fin):''}</span></div>`;
     if(e.lieu) html+=`<div class="info-row"><span class="info-icon">📍</span><span class="info-label">${T('form_lieu')}</span><span class="info-val">${e.lieu}</span></div>`;
     html+=`</div>`;
@@ -53,7 +56,7 @@ async function openEvent(id){
   if((e.photos||[]).length){
     html+=`<div class="modal-section"><div class="sec-title">${T('sec_photos')}</div><div class="photos-strip">`;
     _lbGallery = e.photos.map(p=>imgUrl(p.chemin));
-    _lbGalleryMeta = e.photos.map(p=>({photoId:p.id, source:'evenement', parentId:e.id, parentName:e.titre}));
+    _lbGalleryMeta = e.photos.map(p=>({photoId:p.id, source:'evenement', parentId:e.id, parentName:e.titre, parentYear:e.date_debut?.substring(0,4)||null}));
     const _evEffId = e.photo_id || e.photos[0]?.id;
     e.photos.forEach((ph,i)=>{
       const isMain = ph.id == _evEffId;
@@ -220,7 +223,7 @@ async function openAnecdote(id){
   if((a.photos||[]).length){
     html+=`<div class="modal-section"><div class="sec-title">${T('sec_photos')}</div><div class="photos-strip">`;
     _lbGallery = a.photos.map(p=>imgUrl(p.chemin));
-    _lbGalleryMeta = a.photos.map(p=>({photoId:p.id, source:'anecdote', parentId:a.id, parentName:a.titre}));
+    _lbGalleryMeta = a.photos.map(p=>({photoId:p.id, source:'anecdote', parentId:a.id, parentName:a.titre, parentYear:/\d{4}/.exec(a.date_anec)?.[0]||null}));
     const _anEffId = a.photo_id || a.photos[0]?.id;
     a.photos.forEach((ph,i)=>{
       const isMain = ph.id == _anEffId;

@@ -21,35 +21,34 @@ $v = fn($f) => filemtime(__DIR__ . '/' . $f);
     <select id="arbre-select" onchange="setCurrentArbre(this.value)" style="padding:4px 24px 4px 8px;border:1px solid var(--border);border-radius:6px;font-family:'DM Sans',sans-serif;font-size:.8rem;color:var(--ink);background:var(--bg);outline:none;cursor:pointer;"></select>
     <div class="nav-buttons">
       <button class="active" data-view="tree">Arbre</button>
-      <button data-view="events">Album</button>
+      <button data-view="list">Personnes</button>
+      <button data-view="events">Événements</button>
+      <button data-view="anecdotes">Anecdotes</button>
+      <button data-view="news">News</button>
       <button data-view="carte">Carte</button>
       <div class="admin-nav-wrap" id="nav-plus-wrap">
         <button id="nav-plus"><span id="nav-plus-text">Plus</span> <span style="font-size:.65em;opacity:.7;">▾</span></button>
         <div class="admin-dropdown" id="plus-dropdown">
-          <button data-view="list">Personnes</button>
-          <button data-view="anecdotes">Anecdotes</button>
           <button data-view="tresors">Trésors</button>
           <button data-view="recettes">Recettes</button>
           <button data-view="autos">Autos</button>
-          <hr style="border:none;border-top:1px solid var(--border);margin:3px 8px;">
           <button data-view="timeline">Timeline</button>
-          <button data-view="news">Dernières news</button>
-          <button data-view="quality" id="nav-quality" style="display:none;">Qualité</button>
         </div>
       </div>
       <div class="admin-nav-wrap" id="nav-admin-wrap" style="display:none">
         <button id="nav-admin">Admin <span style="font-size:.65em;opacity:.7;">▾</span></button>
         <div class="admin-dropdown" id="admin-dropdown">
           <button data-view="admin-comptes"  id="nav-dd-comptes">Comptes</button>
-          <button data-view="admin-export"   id="nav-dd-export">Export</button>
-          <button data-view="admin-import"   id="nav-dd-import">Import</button>
-          <button data-view="admin-notif"    id="nav-dd-notif">Notifications</button>
           <button data-view="admin-password" id="nav-dd-password">Mot de passe</button>
-          <button data-view="admin-orphans"  id="nav-dd-orphans">Fichiers</button>
-          <button data-view="admin-logs"     id="nav-dd-logs">Logs</button>
-          <button data-view="admin-access"   id="nav-dd-access">Consultations</button>
+          <button data-view="admin-notif"    id="nav-dd-notif">Mails</button>
+          <button data-view="admin-import"   id="nav-dd-import">Import</button>
+          <button data-view="admin-export"   id="nav-dd-export">Export</button>
           <button data-view="admin-lieux"    id="nav-dd-lieux">Lieux</button>
-          <button data-view="admin-dev"     id="nav-dd-dev">Dev</button>
+          <button data-view="admin-orphans"  id="nav-dd-orphans">Stockage</button>
+          <button data-view="admin-access"   id="nav-dd-access">Consultations</button>
+          <button data-view="quality"        id="nav-quality" style="display:none;">Qualité</button>
+          <button data-view="admin-logs"     id="nav-dd-logs">Logs</button>
+          <button data-view="admin-dev"      id="nav-dd-dev">Dev</button>
         </div>
       </div>
     </div>
@@ -131,7 +130,7 @@ $v = fn($f) => filemtime(__DIR__ . '/' . $f);
 <div id="view-events" class="view">
   <div class="view-inner">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.2rem;">
-      <h2 id="view-events-heading" style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:400;">Album</h2>
+      <h2 id="view-events-heading" style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:400;">Événements</h2>
       <button class="btn-primary" id="btn-add-event" style="font-size:.78rem;padding:7px 14px;">+ Ajouter</button>
     </div>
     <div id="events-grid" class="cards-grid"></div>

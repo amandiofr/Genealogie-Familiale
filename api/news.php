@@ -25,7 +25,28 @@ try {
         $stmt = $db->prepare("SELECT * FROM modification_log ORDER BY created_at DESC LIMIT ? OFFSET ?");
         $stmt->execute([$limit, $offset]);
     }
-    json_out($stmt->fetchAll());
+    $rows = $stmt->fetchAll();
+
+    // Enrichir les entrées événement avec les prénoms des participants
+    $eventIds = array_values(array_unique(array_map(
+        fn($r) => (int)$r['object_id'],
+        array_filter($rows, fn($r) => $r['type'] === 'evenement' && $r['object_id'])
+    )));
+    $prenomsByEvent = [];
+    if ($eventIds) {
+        $in  = implode(',', $eventIds);
+        $pst = $db->query("SELECT ep.evenement_id, p.prenom FROM personnes p JOIN evenement_personnes ep ON p.id=ep.personne_id WHERE ep.evenement_id IN ($in) ORDER BY p.prenom");
+        foreach ($pst->fetchAll() as $pr) {
+            $prenomsByEvent[$pr['evenement_id']][] = $pr['prenom'];
+        }
+    }
+    foreach ($rows as &$row) {
+        $row['event_prenoms'] = ($row['type'] === 'evenement' && $row['object_id'] && isset($prenomsByEvent[$row['object_id']]))
+            ? $prenomsByEvent[$row['object_id']] : [];
+    }
+    unset($row);
+
+    json_out($rows);
 } catch (\Throwable $e) {
     json_error($e->getMessage());
 }

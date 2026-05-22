@@ -636,13 +636,14 @@ function _lbShow() {
   if (_titleEl) {
     if (_meta?.parentId && _meta?.parentName) {
       const _srcToFn = { person: openPerson, evenement: openEvent, anecdote: openAnecdote, tresor: openTresor, recette: openRecette, auto: openAuto };
-      _titleEl.textContent = _meta.parentName;
+      const _yearSuffix = _meta.parentYear ? ' · ' + _meta.parentYear : '';
+      _titleEl.textContent = _meta.parentName + _yearSuffix;
       _titleEl.onclick = e => { e.stopPropagation(); const fn = _srcToFn[_meta.source]; if (fn) { closeLightboxAll(); fn(_meta.parentId); } };
       _titleEl.style.display = '';
-      if (typeof translateText === 'function') {
+      if (typeof translateText === 'function' && _meta.source !== 'person' && _meta.source !== 'auto') {
         const _snapMeta = _meta;
         translateText(_meta.parentName).then(t => {
-          if (_lbGalleryMeta[_lbIdx] === _snapMeta) _titleEl.textContent = t;
+          if (_lbGalleryMeta[_lbIdx] === _snapMeta) _titleEl.textContent = t + _yearSuffix;
         });
       }
     } else {
