@@ -105,18 +105,45 @@ async function changePassword(){
 // ══════════════════════════════════════════════════════════════
 async function loadNotifEmails() {
   try {
-    const list = await api('GET', 'api/notifications.php');
+    const [list, arbresResp] = await Promise.all([
+      api('GET', 'api/notifications.php'),
+      api('GET', 'api/arbres.php').catch(() => ({ arbres: [] })),
+    ]);
+    const arbres = (arbresResp.arbres || []).filter(a => a.id);
     const el = document.getElementById('notif-emails-list');
     if (!list.length) {
       el.innerHTML = `<p style="font-size:.8rem;color:var(--ink3);font-style:italic;">${T('notif_empty')}</p>`;
       return;
     }
-    el.innerHTML = list.map(e => `
-      <div class="user-row">
-        <div style="flex:1;min-width:0;font-size:.85rem;word-break:break-all;">${e.email}</div>
+    el.innerHTML = list.map(e => {
+      const checks = arbres.length > 1 ? arbres.map(a => {
+        const nom = a.prenom_b ? `${a.prenom_a} ${T('lbl_et')} ${a.prenom_b}` : a.prenom_a;
+        return `<label style="display:inline-flex;align-items:center;gap:.25rem;font-size:.75rem;cursor:pointer;white-space:nowrap;">
+          <input type="checkbox" class="notif-arbre-check" data-email="${e.id}" data-arbre="${encodeHTML(String(a.id))}"
+            ${(e.arbres.length === 0 || e.arbres.includes(String(a.id))) ? 'checked' : ''}
+            onchange="_saveNotifArbres(${e.id})" style="cursor:pointer;">
+          ${encodeHTML(nom)}
+        </label>`;
+      }).join('') : '';
+      return `
+      <div class="user-row" style="flex-wrap:wrap;align-items:flex-start;">
+        <div style="flex:1;min-width:0;font-size:.85rem;word-break:break-all;padding-top:.15rem;">${encodeHTML(e.email)}</div>
         <button class="btn-sm" onclick="deleteNotifEmail(${e.id})">🗑</button>
-      </div>`).join('');
+        ${checks ? `<div style="width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .6rem;padding:.25rem .1rem;">
+          <span style="font-size:.72rem;color:var(--ink3);">${T('notif_arbres_label')}</span>
+          ${checks}
+        </div>` : ''}
+      </div>`;
+    }).join('');
   } catch(e) { /* tables pas encore créées → silencieux */ }
+}
+
+async function _saveNotifArbres(emailId) {
+  try {
+    const checks = document.querySelectorAll(`.notif-arbre-check[data-email="${emailId}"]`);
+    const arbres = [...checks].filter(c => c.checked).map(c => c.dataset.arbre);
+    await api('PUT', `api/notifications.php?id=${emailId}`, { arbres });
+  } catch(e) { toast(e.message, 'error'); }
 }
 
 async function addNotifEmail() {

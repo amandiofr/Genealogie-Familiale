@@ -234,6 +234,14 @@ CREATE TABLE IF NOT EXISTS notification_emails (
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
 
+'notification_email_arbres' => "
+CREATE TABLE IF NOT EXISTS notification_email_arbres (
+  email_id INT UNSIGNED NOT NULL,
+  arbre_id VARCHAR(50)  NOT NULL,
+  PRIMARY KEY (email_id, arbre_id),
+  CONSTRAINT fk_nea_email FOREIGN KEY (email_id) REFERENCES notification_emails(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
+
 'modification_log' => "
 CREATE TABLE IF NOT EXISTS modification_log (
   id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -402,6 +410,19 @@ try {
         }
     } catch (PDOException $e) {
         $errors[] = 'Migration object_id modification_log : ' . $e->getMessage();
+    }
+
+    // Migration : table notification_email_arbres
+    try {
+        $db->exec("CREATE TABLE IF NOT EXISTS notification_email_arbres (
+            email_id INT UNSIGNED NOT NULL,
+            arbre_id VARCHAR(50) NOT NULL,
+            PRIMARY KEY (email_id, arbre_id),
+            CONSTRAINT fk_nea_email FOREIGN KEY (email_id) REFERENCES notification_emails(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $done[] = '→ Table notification_email_arbres OK';
+    } catch (PDOException $e) {
+        $errors[] = 'notification_email_arbres : ' . $e->getMessage();
     }
 
     // Migration : arbre_id sur modification_log

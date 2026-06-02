@@ -18,12 +18,68 @@ if (!$isCli) {
 
 $db = pdo();
 
+// ── Calcul de l'appartenance aux arbres (BFS) ────────────────────────────────
+// Retourne [arbre_id => [personne_id, ...], ...]
+function buildArbreMembers(PDO $db): array {
+    $hasParent = [];
+    foreach ($db->query("SELECT DISTINCT personne_b AS id FROM liens WHERE type='parent_enfant'")->fetchAll() as $r)
+        $hasParent[(int)$r['id']] = true;
+
+    $conjointRows = $db->query("
+        SELECT l.id AS lien_id, pa.id AS id_a, pb.id AS id_b
+        FROM liens l
+        JOIN personnes pa ON pa.id = l.personne_a AND pa.hors_arbre = 0
+        JOIN personnes pb ON pb.id = l.personne_b AND pb.hors_arbre = 0
+        WHERE l.type IN ('conjoint','fiancailles') ORDER BY l.id ASC
+    ")->fetchAll();
+
+    $inCouple = []; $conjointOfChild = [];
+    $couples  = [];
+    foreach ($conjointRows as $c) {
+        $a = (int)$c['id_a']; $b = (int)$c['id_b'];
+        if (!isset($hasParent[$a]) && !isset($hasParent[$b])) {
+            $couples[] = $c; $inCouple[$a] = $inCouple[$b] = true;
+        }
+    }
+    foreach ($conjointRows as $c) {
+        $a = (int)$c['id_a']; $b = (int)$c['id_b'];
+        if (isset($hasParent[$a])) $conjointOfChild[$b] = true;
+        if (isset($hasParent[$b])) $conjointOfChild[$a] = true;
+    }
+
+    $childrenMap = [];
+    foreach ($db->query("SELECT personne_a, personne_b FROM liens WHERE type='parent_enfant'")->fetchAll() as $lr)
+        $childrenMap[(int)$lr['personne_a']][] = (int)$lr['personne_b'];
+
+    $bfs = function(array $roots) use ($childrenMap): array {
+        $visited = []; $queue = $roots;
+        foreach ($roots as $id) $visited[$id] = true;
+        while ($queue) {
+            $pid = array_shift($queue);
+            foreach (($childrenMap[$pid] ?? []) as $cid)
+                if (!isset($visited[$cid])) { $visited[$cid] = true; $queue[] = $cid; }
+        }
+        return array_keys($visited);
+    };
+
+    $result = [];
+    foreach ($couples as $c)
+        $result['c_' . $c['lien_id']] = $bfs([(int)$c['id_a'], (int)$c['id_b']]);
+
+    foreach ($db->query("SELECT id FROM personnes WHERE hors_arbre=0 ORDER BY id ASC")->fetchAll() as $p) {
+        $id = (int)$p['id'];
+        if (!isset($hasParent[$id]) && !isset($inCouple[$id]) && !isset($conjointOfChild[$id]))
+            $result['p_' . $id] = $bfs([$id]);
+    }
+    return $result;
+}
+
 // ── Anniversaires du jour (personnes vivantes) ────────────────────────────────
 try {
     $hourEurope = (int)(new DateTime('now', new DateTimeZone('Europe/Paris')))->format('H');
     $todayMD = date('--m-d');
     $birthdays = $db->query(
-        "SELECT prenom, nom, naissance FROM personnes
+        "SELECT id, prenom, nom, naissance FROM personnes
          WHERE vivant=1 AND naissance REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
          AND DATE_FORMAT(naissance, '--%m-%d') = " . $db->quote($todayMD)
     )->fetchAll();
@@ -33,28 +89,44 @@ try {
     $alreadySentToday = ($bdState && $bdState['birthday_sent_date'] === date('Y-m-d'));
 
     if (!empty($birthdays) && $hourEurope >= 8 && $hourEurope < 22 && !$alreadySentToday) {
-        $recipientsBd = $db->query("SELECT email FROM notification_emails")->fetchAll();
-        if (!empty($recipientsBd)) {
-            $linesBdFr = '';
-            foreach ($birthdays as $p) {
-                $age = (int)date('Y') - (int)substr($p['naissance'], 0, 4);
-                $linesBdFr .= "🎂 {$p['prenom']} {$p['nom']} — {$age} ans\n";
-            }
-            $bdBody = <<<BODY
-🌿 Notre Famille — Anniversaires du jour
+        $recipientsBd = $db->query("
+            SELECT ne.id, ne.email, GROUP_CONCAT(nea.arbre_id) AS arbre_ids
+            FROM notification_emails ne
+            LEFT JOIN notification_email_arbres nea ON nea.email_id = ne.id
+            GROUP BY ne.id, ne.email
+        ")->fetchAll();
 
-{$linesBdFr}
-BODY;
+        if (!empty($recipientsBd)) {
+            // Calculer l'appartenance arbre → membres une seule fois
+            $arbreMembers = buildArbreMembers($db);
+            // Inverser : personne_id → [arbre_ids]
+            $personArbres = [];
+            foreach ($arbreMembers as $arbreId => $membres)
+                foreach ($membres as $pid)
+                    $personArbres[$pid][] = $arbreId;
+
             $bdSubject = '=?UTF-8?B?' . base64_encode('🎂 Anniversaires — Notre Famille') . '?=';
             $bdHeaders  = "MIME-Version: 1.0\r\n";
             $bdHeaders .= "Content-Type: text/plain; charset=UTF-8\r\n";
             $bdHeaders .= "Content-Transfer-Encoding: base64\r\n";
             $bdHeaders .= "From: Notre Famille <" . NOTIFY_FROM . ">\r\n";
             $bdHeaders .= "X-Mailer: PHP/" . phpversion();
+
             foreach ($recipientsBd as $r) {
-                mail($r['email'], $bdSubject, chunk_split(base64_encode($bdBody)), $bdHeaders);
+                $subscribed = $r['arbre_ids'] ? explode(',', $r['arbre_ids']) : [];
+                $filtered = empty($subscribed) ? $birthdays : array_values(array_filter(
+                    $birthdays,
+                    fn($p) => !empty(array_intersect($personArbres[(int)$p['id']] ?? [], $subscribed))
+                ));
+                if (empty($filtered)) continue;
+                $lines = '';
+                foreach ($filtered as $p) {
+                    $age = (int)date('Y') - (int)substr($p['naissance'], 0, 4);
+                    $lines .= "🎂 {$p['prenom']} {$p['nom']} — {$age} ans\n";
+                }
+                $body = "🌿 Notre Famille — Anniversaires du jour\n\n{$lines}";
+                mail($r['email'], $bdSubject, chunk_split(base64_encode($body)), $bdHeaders);
             }
-            // Enregistrer la date d'envoi pour éviter les doublons
             $db->prepare("UPDATE notification_state SET birthday_sent_date=CURDATE() WHERE id=1")->execute();
             echo count($birthdays) . " anniversaire(s) notifié(s).\n";
         }
@@ -98,23 +170,18 @@ if (empty($logs)) {
     echo "Aucune modification à notifier.\n"; return;
 }
 
-// ── Récupérer les destinataires ───────────────────────────────────────────────
-$recipients = $db->query("SELECT email FROM notification_emails")->fetchAll();
+// ── Récupérer les destinataires avec leurs abonnements d'arbres ───────────────
+$recipients = $db->query("
+    SELECT ne.id, ne.email, GROUP_CONCAT(nea.arbre_id) AS arbre_ids
+    FROM notification_emails ne
+    LEFT JOIN notification_email_arbres nea ON nea.email_id = ne.id
+    GROUP BY ne.id, ne.email
+")->fetchAll();
 if (empty($recipients)) {
     echo "Aucun destinataire configuré.\n"; return;
 }
 
-// ── Construire le corps du mail (HTML) ───────────────────────────────────────
-$typesFr = [
-    'personne'  => 'Membres',
-    'evenement' => 'Événements',
-    'anecdote'  => 'Anecdotes',
-    'tresor'    => 'Trésors',
-    'recette'   => 'Recettes',
-    'auto'      => 'Automobiles',
-    'lien'      => 'Membres',
-];
-$actionsFr = ['ajout' => 'Ajout', 'modification' => 'Modification', 'suppression' => 'Suppression'];
+// ── Constructeur du corps du mail (HTML) ─────────────────────────────────────
 $typeHash  = [
     'personne'  => 'person',
     'evenement' => 'event',
@@ -123,7 +190,6 @@ $typeHash  = [
     'recette'   => 'recette',
     'auto'      => 'auto',
 ];
-
 $actionColors = [
     'ajout'        => ['bg' => '#e8f5e9', 'fg' => '#2e7d32', 'label' => '＋ Ajout'],
     'modification' => ['bg' => '#fff8e8', 'fg' => '#8b5e3c', 'label' => '✎ Modification'],
@@ -139,44 +205,44 @@ $typeIcons = [
     'lien'      => '👤',
 ];
 
-$rowsHtml = '';
-foreach ($logs as $log) {
-    $date     = date('d/m/Y à H:i', strtotime($log['created_at']));
-    $typeFr   = $typesFr[$log['type']]     ?? $log['type'];
-    $icon     = $typeIcons[$log['type']]   ?? '•';
-    $ac       = $actionColors[$log['action']] ?? ['bg' => '#f0ede8', 'fg' => '#6b5e4e', 'label' => $log['action']];
-    $auteur   = $log['auteur'] ? htmlspecialchars($log['auteur']) : '';
+$buildBody = function(array $recipientLogs) use ($typeHash, $actionColors, $typeIcons): string {
+    $rowsHtml = '';
+    foreach ($recipientLogs as $log) {
+        $date   = date('d/m/Y à H:i', strtotime($log['created_at']));
+        $icon   = $typeIcons[$log['type']] ?? '•';
+        $ac     = $actionColors[$log['action']] ?? ['bg' => '#f0ede8', 'fg' => '#6b5e4e', 'label' => $log['action']];
+        $auteur = $log['auteur'] ? htmlspecialchars($log['auteur']) : '';
 
-    $badge = '<span style="display:inline-block;padding:2px 8px;border-radius:12px;font-size:.68rem;font-weight:600;'
-        . 'background:' . $ac['bg'] . ';color:' . $ac['fg'] . ';letter-spacing:.02em;">' . $ac['label'] . '</span>';
+        $badge = '<span style="display:inline-block;padding:2px 8px;border-radius:12px;font-size:.68rem;font-weight:600;'
+            . 'background:' . $ac['bg'] . ';color:' . $ac['fg'] . ';letter-spacing:.02em;">' . $ac['label'] . '</span>';
 
-    $btn = '';
-    $hash = $typeHash[$log['type']] ?? null;
-    if ($hash && !empty($log['object_id']) && $log['action'] !== 'suppression') {
-        $url = rtrim(SITE_URL, '/') . '/#' . $hash . '/' . (int)$log['object_id'];
-        $btn = '<a href="' . $url . '" style="display:inline-block;margin-top:8px;padding:5px 14px;'
-            . 'background:#c5a880;color:#fff;text-decoration:none;border-radius:4px;'
-            . 'font-size:.75rem;font-family:Georgia,serif;letter-spacing:.03em;">Voir →</a>';
+        $btn  = '';
+        $hash = $typeHash[$log['type']] ?? null;
+        if ($hash && !empty($log['object_id']) && $log['action'] !== 'suppression') {
+            $url = rtrim(SITE_URL, '/') . '/#' . $hash . '/' . (int)$log['object_id'];
+            $btn = '<a href="' . $url . '" style="display:inline-block;margin-top:8px;padding:5px 14px;'
+                . 'background:#c5a880;color:#fff;text-decoration:none;border-radius:4px;'
+                . 'font-size:.75rem;font-family:Georgia,serif;letter-spacing:.03em;">Voir →</a>';
+        }
+
+        $rowsHtml .= '<tr><td style="padding:0 0 10px;">'
+            . '<div style="background:#faf8f5;border:1px solid #ece6dd;border-radius:6px;padding:12px 14px;">'
+            . '<table width="100%" cellpadding="0" cellspacing="0"><tr>'
+            . '<td style="font-size:1.1rem;width:28px;vertical-align:top;padding-top:1px;">' . $icon . '</td>'
+            . '<td style="vertical-align:top;">'
+            . '<div style="margin-bottom:4px;">' . $badge
+            . '<span style="font-size:.72rem;color:#a09080;margin-left:8px;">' . $date . '</span></div>'
+            . '<div style="font-size:.9rem;color:#2a2118;font-weight:500;">' . htmlspecialchars($log['description']) . '</div>'
+            . ($auteur ? '<div style="font-size:.75rem;color:#7a6a58;margin-top:2px;">par ' . $auteur . '</div>' : '')
+            . ($btn ? '<div>' . $btn . '</div>' : '')
+            . '</td></tr></table>'
+            . '</div>'
+            . '</td></tr>';
     }
 
-    $rowsHtml .= '<tr><td style="padding:0 0 10px;">'
-        . '<div style="background:#faf8f5;border:1px solid #ece6dd;border-radius:6px;padding:12px 14px;">'
-        . '<table width="100%" cellpadding="0" cellspacing="0"><tr>'
-        . '<td style="font-size:1.1rem;width:28px;vertical-align:top;padding-top:1px;">' . $icon . '</td>'
-        . '<td style="vertical-align:top;">'
-        . '<div style="margin-bottom:4px;">' . $badge
-        . '<span style="font-size:.72rem;color:#a09080;margin-left:8px;">' . $date . '</span></div>'
-        . '<div style="font-size:.9rem;color:#2a2118;font-weight:500;">' . htmlspecialchars($log['description']) . '</div>'
-        . ($auteur ? '<div style="font-size:.75rem;color:#7a6a58;margin-top:2px;">par ' . $auteur . '</div>' : '')
-        . ($btn ? '<div>' . $btn . '</div>' : '')
-        . '</td></tr></table>'
-        . '</div>'
-        . '</td></tr>';
-}
-
-$nbModifs = count($logs);
-$siteUrl  = rtrim(SITE_URL, '/');
-$bodyHtml = <<<HTML
+    $nbModifs = count($recipientLogs);
+    $siteUrl  = rtrim(SITE_URL, '/');
+    return <<<HTML
 <!DOCTYPE html>
 <html lang="fr">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
@@ -215,9 +281,9 @@ $bodyHtml = <<<HTML
 </td></tr></table>
 </body></html>
 HTML;
+};
 
-// ── Envoyer le mail à chaque destinataire ─────────────────────────────────────
-// ── Envoyer le mail à chaque destinataire ─────────────────────────────────────
+// ── Envoyer le mail à chaque destinataire (filtré par arbre) ──────────────────
 $subject = '=?UTF-8?B?' . base64_encode('🌿 Mise à jour — Notre Famille') . '?=';
 $headers  = "MIME-Version: 1.0\r\n";
 $headers .= "Content-Type: text/html; charset=UTF-8\r\n";
@@ -227,12 +293,17 @@ $headers .= "X-Mailer: PHP/" . phpversion();
 
 $sent = 0;
 foreach ($recipients as $r) {
-    if (mail($r['email'], $subject, chunk_split(base64_encode($bodyHtml)), $headers)) {
-        $sent++;
-    }
+    $subscribed = $r['arbre_ids'] ? explode(',', $r['arbre_ids']) : [];
+    $filtered   = empty($subscribed)
+        ? $logs
+        : array_values(array_filter($logs, fn($l) => in_array($l['arbre_id'], $subscribed, true)));
+    if (empty($filtered)) continue;
+    $bodyHtml = $buildBody($filtered);
+    if (mail($r['email'], $subject, chunk_split(base64_encode($bodyHtml)), $headers)) $sent++;
 }
 
 // ── Mettre à jour l'état ──────────────────────────────────────────────────────
+$nbModifs = count($logs);
 if (!$dryRun) {
     $db->prepare("UPDATE notification_state SET send_after=NULL, last_sent=NOW() WHERE id=1")->execute();
     echo "Mail envoyé à {$sent}/" . count($recipients) . " destinataire(s). {$nbModifs} modification(s) notifiée(s).\n";
