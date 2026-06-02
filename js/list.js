@@ -398,6 +398,7 @@ async function savePerson(id) {
       await loadPeople(); await loadArbres(); renderTree(); renderList();
       _refreshActiveView();
       closeOverlay('modal-person-edit-overlay');
+      openPerson(id);
       toast(T('toast_edited'));
       return;
     }

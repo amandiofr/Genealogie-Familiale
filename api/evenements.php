@@ -56,6 +56,40 @@ if ($method === 'GET' && $id) {
     json_out($e);
 }
 
+// ── Description lisible pour le journal ──────────────────────────────────────
+function buildEvtDesc(array $b, PDO $db): string {
+    $prenoms = [];
+    if (!empty($b['personnes'])) {
+        $ids = array_values(array_map('intval', array_column($b['personnes'], 'id')));
+        if ($ids) {
+            $ph = implode(',', array_fill(0, count($ids), '?'));
+            $st = $db->prepare("SELECT prenom FROM personnes WHERE id IN ($ph)");
+            $st->execute($ids);
+            $prenoms = $st->fetchAll(PDO::FETCH_COLUMN);
+        }
+    }
+    $who    = $prenoms ? implode(' & ', array_slice($prenoms, 0, 3)) : '';
+    $lieu   = trim($b['lieu'] ?? '');
+    $year   = !empty($b['date_debut']) ? substr($b['date_debut'], 0, 4) : '';
+    $plural = count($prenoms) > 1;
+
+    switch ($b['type'] ?? '') {
+        case 'demenagement':
+            $verb  = $plural ? 'déménagent à' : 'déménage à';
+            $parts = array_filter([$who ?: null, $verb, $lieu ?: null, $year ? "en $year" : null]);
+            return implode(' ', $parts) ?: $b['titre'];
+        case 'mariage':
+            $verb  = $plural ? 'se marient' : 'se marie';
+            $parts = array_filter([$who ?: null, $verb, $lieu ? "à $lieu" : null, $year ? "en $year" : null]);
+            return implode(' ', $parts) ?: $b['titre'];
+        case 'reunion':
+            $parts = array_filter(['Réunion', $lieu ? "à $lieu" : null, $year ? "en $year" : null, $who ? "— $who" : null]);
+            return implode(' ', $parts) ?: $b['titre'];
+        default:
+            return $year && !str_contains($b['titre'], $year) ? "{$b['titre']} ($year)" : $b['titre'];
+    }
+}
+
 // ── POST créer ───────────────────────────────────────────────────────────────
 if ($method === 'POST' && !$id && $sub !== 'photos') {
     require_role('admin','editeur');
@@ -70,7 +104,12 @@ if ($method === 'POST' && !$id && $sub !== 'photos') {
         $ins = $db->prepare('INSERT IGNORE INTO evenement_personnes (evenement_id,personne_id,role) VALUES (?,?,?)');
         foreach ($b['personnes'] as $p) $ins->execute([$eid, $p['id'], $p['role'] ?? null]);
     }
-    log_modification('evenement', 'ajout', $b['titre'], $user['nom'], $eid);
+    $firstPersonId = !empty($b['personnes']) ? (int)$b['personnes'][0]['id'] : 0;
+    if (($b['type'] ?? '') === 'demenagement') {
+        log_modification('personne', 'modification', buildEvtDesc($b, $db), $user['nom'], $firstPersonId);
+    } else {
+        log_modification('evenement', 'ajout', buildEvtDesc($b, $db), $user['nom'], $eid);
+    }
     json_out(['id' => $eid]);
 }
 
@@ -86,7 +125,18 @@ if ($method === 'PUT' && $id && !$sub) {
         $ins = $db->prepare('INSERT IGNORE INTO evenement_personnes (evenement_id,personne_id,role) VALUES (?,?,?)');
         foreach ($b['personnes'] as $p) $ins->execute([$id, $p['id'], $p['role'] ?? null]);
     }
-    log_modification('evenement', 'modification', $b['titre'], $user['nom'], $id);
+    if (($b['type'] ?? '') === 'demenagement') {
+        if (!empty($b['personnes'])) {
+            $firstPersonId = (int)$b['personnes'][0]['id'];
+        } else {
+            $st = $db->prepare("SELECT personne_id FROM evenement_personnes WHERE evenement_id=? LIMIT 1");
+            $st->execute([$id]);
+            $firstPersonId = (int)($st->fetchColumn() ?: 0);
+        }
+        log_modification('personne', 'modification', buildEvtDesc($b, $db), $user['nom'], $firstPersonId);
+    } else {
+        log_modification('evenement', 'modification', buildEvtDesc($b, $db), $user['nom'], $id);
+    }
     json_out(['ok' => true]);
 }
 
