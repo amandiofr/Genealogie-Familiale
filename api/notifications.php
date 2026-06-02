@@ -7,9 +7,17 @@ $db     = pdo();
 $method = $_SERVER['REQUEST_METHOD'];
 $id     = (int)($_GET['id'] ?? 0);
 
-// ── GET liste des emails ──────────────────────────────────────────────────────
+// ── GET liste des emails avec leurs arbres ────────────────────────────────────
 if ($method === 'GET') {
-    json_out($db->query("SELECT id, email, created_at FROM notification_emails ORDER BY created_at")->fetchAll());
+    $emails = $db->query("SELECT id, email FROM notification_emails ORDER BY created_at")->fetchAll();
+    $subs   = $db->query("SELECT email_id, arbre_id FROM notification_email_arbres")->fetchAll();
+    $subMap = [];
+    foreach ($subs as $s) $subMap[(int)$s['email_id']][] = $s['arbre_id'];
+    foreach ($emails as &$e) {
+        $e['id']     = (int)$e['id'];
+        $e['arbres'] = $subMap[$e['id']] ?? [];
+    }
+    json_out($emails);
 }
 
 // ── POST ajouter un email ─────────────────────────────────────────────────────
@@ -19,10 +27,22 @@ if ($method === 'POST') {
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) json_error('Adresse email invalide');
     try {
         $db->prepare("INSERT INTO notification_emails (email) VALUES (?)")->execute([$email]);
-        json_out(['id' => (int)$db->lastInsertId(), 'email' => $email]);
+        json_out(['id' => (int)$db->lastInsertId(), 'email' => $email, 'arbres' => []]);
     } catch (\PDOException) {
         json_error('Email déjà enregistré', 409);
     }
+}
+
+// ── PUT mettre à jour les arbres d'un email ───────────────────────────────────
+if ($method === 'PUT' && $id) {
+    $b      = body();
+    $arbres = is_array($b['arbres'] ?? null) ? array_values(array_filter(array_map('trim', $b['arbres']))) : [];
+    $db->prepare("DELETE FROM notification_email_arbres WHERE email_id=?")->execute([$id]);
+    if ($arbres) {
+        $ins = $db->prepare("INSERT INTO notification_email_arbres (email_id, arbre_id) VALUES (?,?)");
+        foreach ($arbres as $a) $ins->execute([$id, $a]);
+    }
+    json_out(['ok' => true]);
 }
 
 // ── DELETE supprimer un email ─────────────────────────────────────────────────
