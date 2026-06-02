@@ -10,24 +10,15 @@ async function loadNews(offset = 0) {
     }
     const actionColor = { ajout:'#2a7a2a', modification:'#1a6eb5', suppression:'#c44' };
     const hashMap = { personne:'person', evenement:'event', anecdote:'anecdote', tresor:'tresor', recette:'recette', auto:'auto' };
-    const typeLabels = () => ({
-      personne: T('stat_membres'), evenement: T('nav_events'),
-      anecdote: T('nav_anecdotes'), tresor: T('nav_tresors'),
-      recette: T('nav_recettes'), auto: T('nav_autos'), lien: T('stat_membres'),
-    });
     const rows = logs.map((log, i) => {
       const date = new Date(log.created_at).toLocaleDateString(currentLang, {day:'2-digit',month:'2-digit',year:'numeric'});
-      const tl = typeLabels();
-      const typeLbl = tl[log.type] || log.type;
       const color = actionColor[log.action] || '#888';
       const hash = hashMap[log.type];
       const href = hash && log.object_id && log.action !== 'suppression' ? `#${hash}/${log.object_id}` : null;
       const border = i < logs.length - 1 ? 'border-bottom:1px solid var(--border);' : '';
-      const prenomPrefix = (log.type === 'evenement' && log.event_prenoms?.length)
-        ? `<span style="color:var(--ink2);">${encodeHTML(log.event_prenoms.join(', '))}</span> · `
-        : '';
-      const inner = `<span class="nr-type" style="color:${color};">${encodeHTML(typeLbl)}</span>
-        <span class="nr-desc">${prenomPrefix}${encodeHTML(log.description)}</span>
+      const phrase = newsPhrase(log);
+      const inner = `<span class="nr-dot" style="color:${color};">●</span>
+        <span class="nr-phrase">${encodeHTML(phrase)}</span>
         <span class="nr-author">${encodeHTML(log.auteur||'')}</span>
         <span class="nr-date">${date}</span>`;
       return href
@@ -46,4 +37,14 @@ async function loadNews(offset = 0) {
         `<button id="news-more" class="btn-secondary" onclick="loadNews(${offset + 20})" style="margin-top:.8rem;font-size:.78rem;">${T('news_load_more')}</button>`);
     }
   } catch(e) { el.innerHTML = ''; toast(e.message, 'error'); }
+}
+
+function newsPhrase(log) {
+  const desc = log.description;
+  if (desc.startsWith('Photo : ')) {
+    const tpl = T('news_phrase_photo');
+    return tpl.includes('{0}') ? tpl.replace('{0}', desc.slice(8)) : desc.slice(8);
+  }
+  const tpl = T(`news_${log.action}_${log.type}`);
+  return tpl.includes('{0}') ? tpl.replace('{0}', desc) : desc;
 }
