@@ -167,15 +167,21 @@ public_html/
 │   ├── arbres.php
 │   ├── auth.php
 │   ├── autos.php
+│   ├── dev.php
 │   ├── evenements.php
-│   ├── export.php
-│   ├── import.php
+│   ├── export.php       ← gère aussi l'import GEDCOM/JSON
+│   ├── liens.php
 │   ├── lieux.php
+│   ├── maps_key.php
+│   ├── news.php
+│   ├── notifications.php
 │   ├── notify_cron.php
 │   ├── personnes.php
+│   ├── photo_tags.php
 │   ├── reactions.php
 │   ├── recettes.php
 │   ├── tagged_photo.php
+│   ├── translate.php
 │   ├── tresors.php
 │   └── utilisateurs.php
 ├── css/
@@ -189,12 +195,15 @@ public_html/
 │   ├── i18n.js
 │   ├── init.js
 │   ├── list.js
+│   ├── news.js
 │   ├── reactions.js
 │   ├── recettes.js
 │   ├── timeline.js
 │   ├── translate.js
 │   ├── tresors.js
 │   └── utils.js
+├── lib/
+│   └── helpers.php      ← requis par toutes les API, ne pas oublier
 ├── uploads/
 │   ├── thumbs/          ← créer ce dossier vide
 │   └── .htaccess
