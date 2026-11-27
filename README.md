@@ -345,3 +345,10 @@ Les menus sont traduits dans ces 9 langues. Le contenu écrit par la famille (an
 ### Note InfinityFree
 
 InfinityFree bloque certaines requêtes PHP qui s'exécutent trop longtemps. Si l'import GEDCOM échoue, découpez le fichier en lots plus petits.
+
+---
+
+## Licence
+
+GNU GPL v3 : vous pouvez utiliser, modifier et partager librement ce logiciel, à condition que ce que vous
+partagez reste libre et ouvert, sous la même licence. Texte complet : [cliquez ici](LICENSE).
