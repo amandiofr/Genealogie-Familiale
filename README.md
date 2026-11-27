@@ -38,7 +38,7 @@ Si ce projet vous est utile, vous pouvez [offrir un café ☕](https://ko-fi.com
 
 ## 1. Télécharger les fichiers
 
-1. Sur la page GitHub du projet, cliquez sur le bouton vert **Code**
+1. Sur la page GitHub du projet ([cliquez ici](https://github.com/amandiofr/Genealogie-Familiale)), cliquez sur le bouton vert **Code**
 2. Choisissez **Download ZIP**
 3. Décompressez l'archive sur votre PC
 
@@ -292,7 +292,7 @@ Accédez à `https://votre-domaine.fr/`
 
 Français · Português · English · Deutsch · فارسی · Kreyòl ayisyen · Español · Italiano · Ελληνικά
 
-Les menus sont traduits dans ces 9 langues. Le contenu écrit par la famille (anecdotes, événements, recettes, biographies, professions, trésors) est traduit automatiquement par Google Translate dans la langue choisie, si la clé Google est configurée (voir plus haut).
+Les menus sont traduits dans ces 9 langues. Le contenu écrit par la famille (anecdotes, événements, recettes, biographies, professions, trésors) est traduit automatiquement par Google Translate dans la langue choisie, si la clé Google est configurée (voir plus haut : [cliquez ici](#clé-google-api-optionnel)).
 
 - La case **Traduire**, en haut de la page, active ou coupe la traduction automatique.
 - Le texte écrit **entre guillemets** n'est jamais traduit : pratique pour un surnom, une citation ou un nom de lieu.
