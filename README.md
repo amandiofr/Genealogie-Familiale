@@ -6,9 +6,20 @@ Une application web familiale auto-hébergée pour garder vivante la mémoire de
 
 Dans chaque famille, il y a des histoires qui risquent de se perdre — le prénom d'un arrière-grand-père, le village d'où on est partis, la recette que seule mamie savait faire, la photo jaunie d'un mariage d'avant-guerre.
 
-![Vue de l'arbre généalogique](images/screentree.jpg)
+<p>
+<img src="images/demo/tree.png" width="420" alt="Arbre généalogique">
+<img src="images/demo/profile.png" width="300" alt="Fiche d'une personne">
+</p>
+<p>
+<img src="images/demo/map.png" width="420" alt="Carte de la famille">
+<img src="images/demo/timeline.png" width="185" alt="Frise chronologique">
+</p>
+<p>
+<img src="images/demo/anecdotes.png" width="420" alt="Anecdotes">
+<img src="images/demo/export.png" width="245" alt="Export des données, ici en grec">
+</p>
 
-*Vue de l'arbre généalogique — les noms ont été floutés pour préserver la vie privée.*
+*Une famille de démonstration : l'arbre, la fiche d'une personne, la carte, la frise chronologique, les anecdotes et l'export (ici en grec).*
 
 Cette application est un espace privé où toute la famille peut se retrouver pour explorer l'arbre généalogique, lire des anecdotes, feuilleter des albums photos, découvrir les lieux sur une carte, et ajouter ses propres souvenirs. Les plus jeunes peuvent y découvrir ceux qu'ils n'ont pas connus ; les plus anciens peuvent y déposer ce qu'ils savent avant que ça se perde.
 
