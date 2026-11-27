@@ -23,6 +23,8 @@ Dans chaque famille, il y a des histoires qui risquent de se perdre — le prén
 
 Cette application est un espace privé où toute la famille peut se retrouver pour explorer l'arbre généalogique, lire des anecdotes, feuilleter des albums photos, découvrir les lieux sur une carte, et ajouter ses propres souvenirs. Les plus jeunes peuvent y découvrir ceux qu'ils n'ont pas connus ; les plus anciens peuvent y déposer ce qu'ils savent avant que ça se perde.
 
+Chacun lit dans sa langue : les menus existent en 9 langues, et les textes (anecdotes, événements, recettes, biographies…) sont traduits automatiquement dans la langue du lecteur. Une case **Traduire** permet de revenir au texte d'origine.
+
 Chacun contribue à son rythme. Quand quelqu'un ajoute quelque chose de nouveau, les autres membres reçoivent un e-mail. Vos données restent sur votre propre serveur, accessibles uniquement aux personnes que vous invitez.
 
 ---
@@ -289,6 +291,12 @@ Accédez à `https://votre-domaine.fr/`
 ### Langues disponibles
 
 Français · Português · English · Deutsch · فارسی · Kreyòl ayisyen · Español · Italiano · Ελληνικά
+
+Les menus sont traduits dans ces 9 langues. Le contenu écrit par la famille (anecdotes, événements, recettes, biographies, professions, trésors) est traduit automatiquement par Google Translate dans la langue choisie, si la clé Google est configurée (voir plus haut).
+
+- La case **Traduire**, en haut de la page, active ou coupe la traduction automatique.
+- Le texte écrit **entre guillemets** n'est jamais traduit : pratique pour un surnom, une citation ou un nom de lieu.
+- Les traductions sont gardées en mémoire dans le navigateur, pour ne pas les redemander à chaque visite.
 
 ---
 
