@@ -16,7 +16,8 @@ if ($action === 'orphan_files' && method_is('GET')) {
 
     // Collect every path referenced in the DB
     $referenced = [];
-    $tables = ['photos', 'anecdote_photos', 'evenement_photos', 'auto_photos'];
+    // Toutes les tables de photos : en oublier une ferait proposer la suppression de fichiers utilisés
+    $tables = ['photos', 'anecdote_photos', 'evenement_photos', 'auto_photos', 'tresor_photos', 'recette_photos'];
     foreach ($tables as $table) {
         foreach ($db->query("SELECT chemin, chemin_thumb FROM $table")->fetchAll() as $row) {
             if ($row['chemin'])       $referenced[$row['chemin']]       = true;
