@@ -171,6 +171,7 @@ async function saveEvent(id){
     if(id) await api('PUT',`api/evenements.php?id=${id}`,body);
     else   await api('POST','api/evenements.php',body);
     closeOverlay('modal-form-event-overlay'); loadEvents(); toast(id?T('toast_event_edited'):T('toast_event_added'));
+    if(id) openEvent(id); // revenir sur la fiche modifiée
   }catch(e){toast(e.message,'error');}
 }
 
@@ -336,6 +337,7 @@ async function saveAnecdote(id){
     if(id) await api('PUT',`api/anecdotes.php?id=${id}`,body);
     else   await api('POST','api/anecdotes.php',body);
     closeOverlay('modal-form-anecdote-overlay'); loadAnecdotes(); toast(id?T('toast_anec_edited'):T('toast_anec_added'));
+    if(id) openAnecdote(id);
   }catch(e){toast(e.message,'error');}
 }
 

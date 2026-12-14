@@ -163,6 +163,7 @@ async function saveRecette(id){
     if(id) await api('PUT',`api/recettes.php?id=${id}`,body);
     else   await api('POST','api/recettes.php',body);
     closeOverlay('modal-form-recette-overlay'); loadRecettes(); toast(id?T('toast_recette_edited'):T('toast_recette_added'));
+    if(id) openRecette(id);
   }catch(e){toast(e.message,'error');}
 }
 

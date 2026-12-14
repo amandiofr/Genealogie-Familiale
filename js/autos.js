@@ -188,6 +188,7 @@ async function saveAuto(id) {
     if (id) await api('PUT', `api/autos.php?id=${id}`, body);
     else     await api('POST', 'api/autos.php', body);
     closeOverlay('modal-form-auto-overlay'); loadAutos(); toast(id ? T('toast_auto_edited') : T('toast_auto_added'));
+    if (id) openAuto(id);
   } catch(e) { toast(e.message, 'error'); }
 }
 

@@ -158,6 +158,7 @@ async function saveTresor(id){
     if(id) await api('PUT',`api/tresors.php?id=${id}`,body);
     else   await api('POST','api/tresors.php',body);
     closeOverlay('modal-form-tresor-overlay'); loadTresors(); toast(id?T('toast_tresor_edited'):T('toast_tresor_added'));
+    if(id) openTresor(id);
   }catch(e){toast(e.message,'error');}
 }
 
