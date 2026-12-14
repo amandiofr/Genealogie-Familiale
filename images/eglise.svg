@@ -1,11 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 36" width="50" height="36">
-  <!-- Église de village : haut clocher blanc à bulbe et pinacles, nef blanche au toit de tuiles -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="3 0 16 36" width="16" height="36">
+  <!-- Clocher de village blanc à bulbe et pinacles -->
   <g stroke="#5a4e3a" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">
-    <!-- Nef : mur et toit de tuiles -->
-    <path d="M17 23 H46 V35 H17 Z" fill="#fff"/>
-    <path d="M16 23.5 L21 17 H43 L48 23.5 Z" fill="#e8743b"/>
-    <path d="M28 27 a2 2 0 0 1 4 0 V31 H28 Z" fill="#4a4035" stroke="none"/>
-    <path d="M37 27 a2 2 0 0 1 4 0 V31 H37 Z" fill="#4a4035" stroke="none"/>
     <!-- Clocher : fût, corniches, baie des cloches, porte -->
     <path d="M5 35 V14 H17 V35 Z" fill="#fff"/>
     <path d="M4 14 H18 M4.5 22 H17.5" stroke-width="1.4"/>

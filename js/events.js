@@ -98,9 +98,11 @@ async function showEventForm(id){
       <button class="modal-close" onclick="closeOverlay('modal-form-event-overlay')">✕</button>
     </div>
     <div class="modal-bd">
-      <input type="hidden" id="fe-type" value="${e?.type||'autre'}">
       <div class="form-grid">
         <div class="fg full"><label>${T('form_titre')} *</label><input id="fe-titre" value="${e?.titre||''}" placeholder="${T('ph_titre_event')}"></div>
+        ${e?.type==='demenagement'
+          ? `<input type="hidden" id="fe-type" value="demenagement">`
+          : `<div class="fg full"><label>${T('form_type')}</label><select id="fe-type">${['mariage','reunion','autre'].map(t=>`<option value="${t}"${(e?.type||'autre')===t?' selected':''}>${EVT_ICONS[t]} ${T('evt_'+t)}</option>`).join('')}</select></div>`}
         <div class="fg"><label>${T('form_date_debut')}</label><input type="date" id="fe-date-debut" value="${e?.date_debut||''}"></div>
         <div class="fg"><label>${T('form_date_fin')}</label><input type="date" id="fe-date-fin" value="${e?.date_fin||''}"></div>
         <div class="fg full"><label>${T('form_lieu')}</label><input id="fe-lieu" value="${e?.lieu||''}" placeholder="${T('ph_lieu')}" oninput="checkDemenagementLieu()"><div id="fe-lieu-warn" style="display:none;font-size:.72rem;color:#b45309;margin-top:3px;">⚠️ <span></span></div></div>

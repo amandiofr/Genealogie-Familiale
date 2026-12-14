@@ -193,17 +193,19 @@ async function openPerson(id) {
       ? `<button class="fl-del-btn" data-pid="${id}" data-lid="${l.lien_id}" style="margin-left:2px;background:none;border:none;color:var(--ink3);cursor:pointer;font-size:.7rem;padding:0 2px;line-height:1;" title="${T('confirm_delete_lien')}">✕</button>`
       : '';
     const isSpouse = l.type==='conjoint'||l.type==='fiancailles';
-    const dateLbl = isSpouse
-      ? (l.date_debut ? fmtDate(l.date_debut) : '')
-      : (l.naissance  ? fmtDate(l.naissance)  : '');
     // Événement « Mariage » où figurent les deux conjoints : icône de l'église, lien vers cet événement
     const wedding = l.type==='conjoint'
       ? (p.evenements||[]).find(e=>e.type==='mariage' && (e.personne_ids||[]).includes(Number(lid)))
       : null;
+    // Ordre affiché : rôle, date de naissance, puis pour un conjoint l'église et la date du mariage
+    // (date de l'événement mariage, sinon date du lien, sans église)
+    const dateSpan = d => d ? ` <span style="color:var(--ink3);font-size:.75em;">${fmtDate(d)}</span>` : '';
+    const unionDate = isSpouse ? (wedding?.date_debut || l.date_debut) : null;
     const weddingBtn = wedding
-      ? ` <span class="fl-wedding" onclick="event.stopPropagation();openEvent(${wedding.id})" title="${encodeHTML(wedding.titre||'')}" style="cursor:pointer;"><img src="images/eglise.svg" alt="💒" style="height:20px;vertical-align:-5px;margin-left:2px;"></span>`
-      : '';
-    return `<div class="family-link" onclick="openPerson(${lid})">${fav}<div><div class="fl-name">${l.prenom}</div><div class="fl-role">${l.role}${dateLbl?` <span style="color:var(--ink3);font-size:.75em;">${dateLbl}</span>`:''}${weddingBtn}</div></div><span style="margin-left:auto;color:var(--ink3);font-size:.8rem;">›</span>${editBtn}${delBtn}</div>`;
+      ? ` <span class="fl-wedding" onclick="event.stopPropagation();openEvent(${wedding.id})" title="${encodeHTML(wedding.titre||'')}" style="cursor:pointer;"><img src="images/eglise.svg?v=2" alt="💒" style="height:20px;vertical-align:-5px;margin-left:2px;"></span>`
+      : (unionDate && l.naissance ? ` <span style="color:var(--ink3);font-size:.75em;">·</span>` : '');
+    const roleLine = `${l.role}${dateSpan(l.naissance)}${weddingBtn}${dateSpan(unionDate)}`;
+    return `<div class="family-link" onclick="openPerson(${lid})">${fav}<div><div class="fl-name">${l.prenom}</div><div class="fl-role">${roleLine}</div></div><span style="margin-left:auto;color:var(--ink3);font-size:.8rem;">›</span>${editBtn}${delBtn}</div>`;
   };
   if(allFamily.length){
     html+=`<div class="modal-section"><div class="sec-title">${T('sec_famille')}</div>`;
