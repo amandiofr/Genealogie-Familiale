@@ -48,7 +48,8 @@ async function filterList() {
     if (currentSort!=='date') _p.set('sort',currentSort);
     if (currentFilter!=='all') _p.set('filter',currentFilter);
     if (q) _p.set('q',q);
-    history.replaceState(null,'','#list'+(_p.toString()?'?'+_p:''));
+    _lastViewHash='#list'+(_p.toString()?'?'+_p:'');
+    history.replaceState(null,'',_lastViewHash);
   }
   let filtered=people.filter(p=>{
     if(!inCurrentTree(p.id)) return false;
@@ -195,7 +196,14 @@ async function openPerson(id) {
     const dateLbl = isSpouse
       ? (l.date_debut ? fmtDate(l.date_debut) : '')
       : (l.naissance  ? fmtDate(l.naissance)  : '');
-    return `<div class="family-link" onclick="openPerson(${lid})">${fav}<div><div class="fl-name">${l.prenom}</div><div class="fl-role">${l.role}${dateLbl?` <span style="color:var(--ink3);font-size:.75em;">${dateLbl}</span>`:''}</div></div><span style="margin-left:auto;color:var(--ink3);font-size:.8rem;">›</span>${editBtn}${delBtn}</div>`;
+    // Événement « Mariage » où figurent les deux conjoints : icône de l'église, lien vers cet événement
+    const wedding = l.type==='conjoint'
+      ? (p.evenements||[]).find(e=>e.type==='mariage' && (e.personne_ids||[]).includes(Number(lid)))
+      : null;
+    const weddingBtn = wedding
+      ? ` <span class="fl-wedding" onclick="event.stopPropagation();openEvent(${wedding.id})" title="${encodeHTML(wedding.titre||'')}" style="cursor:pointer;"><img src="images/eglise.svg" alt="💒" style="height:20px;vertical-align:-5px;margin-left:2px;"></span>`
+      : '';
+    return `<div class="family-link" onclick="openPerson(${lid})">${fav}<div><div class="fl-name">${l.prenom}</div><div class="fl-role">${l.role}${dateLbl?` <span style="color:var(--ink3);font-size:.75em;">${dateLbl}</span>`:''}${weddingBtn}</div></div><span style="margin-left:auto;color:var(--ink3);font-size:.8rem;">›</span>${editBtn}${delBtn}</div>`;
   };
   if(allFamily.length){
     html+=`<div class="modal-section"><div class="sec-title">${T('sec_famille')}</div>`;

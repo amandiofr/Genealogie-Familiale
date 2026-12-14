@@ -234,6 +234,12 @@ async function init() {
 
   // Deep linking via URL hash
   await _handleHash(window.location.hash.slice(1));
+  // Sans hash (ou hash vers une fiche) : noter la vue affichée pour que l'URL soit toujours partageable
+  if (!_lastViewHash) {
+    const _active = document.querySelector('.view.active')?.id?.replace(/^view-/, '');
+    if (_active) _lastViewHash = '#' + _active;
+  }
+  if (!window.location.hash) _restoreViewHash();
   window.addEventListener('hashchange', e => {
     const hash = new URL(e.newURL).hash.slice(1);
     _handleHash(hash);
@@ -351,13 +357,20 @@ async function api(method, url, body) {
 // ══════════════════════════════════════════════════════════════
 //  VIEWS
 // ══════════════════════════════════════════════════════════════
+// Dernier hash de vue (onglet), remis dans l'URL quand on ferme une fiche ou une photo
+let _lastViewHash = '';
+function _restoreViewHash() {
+  history.replaceState(null, '', window.location.pathname + window.location.search + _lastViewHash);
+}
+
 function showView(name) {
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
   document.getElementById('view-'+name).classList.add('active');
   document.getElementById('admin-dropdown')?.classList.remove('open');
   document.getElementById('plus-dropdown')?.classList.remove('open');
-  history.replaceState(null, '', '#' + name);
+  _lastViewHash = '#' + name;
+  history.replaceState(null, '', _lastViewHash);
   logAccess('vue', null, name);
   // Marquer le bouton nav actif
   const navBtn = document.querySelector(`nav button[data-view="${name}"]`);

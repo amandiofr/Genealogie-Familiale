@@ -74,12 +74,18 @@ if ($method === 'GET' && $id) {
     // Événements
     $ev = $db->prepare("
         SELECT e.*,
-          (SELECT COUNT(*) FROM evenement_personnes WHERE evenement_id=e.id) AS nb_personnes
+          (SELECT COUNT(*) FROM evenement_personnes WHERE evenement_id=e.id) AS nb_personnes,
+          (SELECT GROUP_CONCAT(DISTINCT personne_id) FROM evenement_personnes WHERE evenement_id=e.id) AS personne_ids
         FROM evenements e
         JOIN evenement_personnes ep ON ep.evenement_id=e.id
         WHERE ep.personne_id=? ORDER BY e.date_debut ASC
     ");
     $ev->execute([$id]); $p['evenements'] = $ev->fetchAll();
+    foreach ($p['evenements'] as &$evRow) {
+        $evRow['personne_ids'] = $evRow['personne_ids']
+            ? array_map('intval', explode(',', $evRow['personne_ids'])) : [];
+    }
+    unset($evRow);
 
     // Anecdotes
     $an = $db->prepare("

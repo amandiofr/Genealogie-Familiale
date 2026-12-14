@@ -508,7 +508,7 @@ async function loadQualityCheck() {
 // ══════════════════════════════════════════════════════════════
 function _clearEntityHash() {
   if (/^#(person|event|anecdote|tresor|recette|auto)\/\d+$/.test(window.location.hash))
-    history.replaceState(null, '', window.location.pathname + window.location.search);
+    _restoreViewHash();
 }
 function closeOverlay(id) {
   document.getElementById(id).classList.remove('open');
@@ -713,7 +713,7 @@ function closeLightbox() {
   _lbTagMode = false;
   document.getElementById('lb-person-picker')?.remove();
   _lbOpenedFromPerson = false;
-  if (window.location.hash.startsWith('#photo/')) history.replaceState(null, '', window.location.pathname + window.location.search);
+  if (window.location.hash.startsWith('#photo/')) _restoreViewHash();
   // La fiche derrière (si présente) reprend naturellement le premier plan
 }
 
