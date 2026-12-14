@@ -710,7 +710,8 @@ function closeLightbox() {
   lb.style.zIndex = '';
   clearTimeout(_lbIdleTimer);
   lbZoomOut();
-  _lbTagMode = false;
+  // Quitter proprement le mode identification (bannière, bouton, titre)
+  if (_lbTagMode) lbToggleTagMode();
   document.getElementById('lb-person-picker')?.remove();
   _lbOpenedFromPerson = false;
   if (window.location.hash.startsWith('#photo/')) _restoreViewHash();
