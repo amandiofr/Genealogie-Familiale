@@ -8,10 +8,10 @@
 // ══════════════════════════════════════════════════════════════════════════════
 require_once __DIR__ . '/../config.php';
 
-// ── Protection par token (optionnel mais recommandé pour l'accès HTTP) ────────
+// ── Protection par token : l'accès HTTP exige NOTIFY_TOKEN (sinon seul le CLI passe)
 $isCli = (php_sapi_name() === 'cli');
 if (!$isCli) {
-    if (NOTIFY_TOKEN !== '' && ($_GET['token'] ?? '') !== NOTIFY_TOKEN) {
+    if (NOTIFY_TOKEN === '' || !hash_equals(NOTIFY_TOKEN, (string)($_GET['token'] ?? ''))) {
         http_response_code(403); echo 'Accès refusé'; exit;
     }
 }

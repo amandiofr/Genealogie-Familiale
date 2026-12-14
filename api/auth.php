@@ -65,8 +65,45 @@ function restore_session_from_cookie(): ?array {
     return $user;
 }
 
+// ── Limite des tentatives de connexion (par adresse IP) ──────────────────────
+// 5 échecs en 15 minutes bloquent la connexion depuis cette IP pendant 15 minutes.
+const LOGIN_MAX_FAILS = 5;
+const LOGIN_WINDOW    = 900;
+
+function login_throttle_file(): ?string {
+    $dir = sys_get_temp_dir() . '/familia_login';
+    if (!is_dir($dir) && !@mkdir($dir, 0700, true)) return null;
+    return $dir . '/' . hash('sha256', $_SERVER['REMOTE_ADDR'] ?? '') . '.json';
+}
+function login_recent_fails(?string $file): array {
+    if (!$file || !is_file($file)) return [];
+    $fails = json_decode((string)@file_get_contents($file), true);
+    if (!is_array($fails)) return [];
+    $since = time() - LOGIN_WINDOW;
+    return array_values(array_filter($fails, fn($t) => is_int($t) && $t > $since));
+}
+function login_check_blocked(): void {
+    $fails = login_recent_fails(login_throttle_file());
+    if (count($fails) >= LOGIN_MAX_FAILS) {
+        $wait = max(1, (int)ceil((max($fails) + LOGIN_WINDOW - time()) / 60));
+        json_error("Trop de tentatives. Réessayer dans $wait min.", 429);
+    }
+}
+function login_record_fail(): void {
+    $file = login_throttle_file();
+    if (!$file) return;
+    $fails = login_recent_fails($file);
+    $fails[] = time();
+    @file_put_contents($file, json_encode($fails), LOCK_EX);
+}
+function login_reset_fails(): void {
+    $file = login_throttle_file();
+    if ($file && is_file($file)) @unlink($file);
+}
+
 // ── POST /api/auth.php?action=login ──────────────────────────────────────────
 if ($action === 'login' && method_is('POST')) {
+    login_check_blocked();
     $b        = body();
     $email    = trim($b['email'] ?? '');
     $password = $b['password'] ?? '';
@@ -78,8 +115,10 @@ if ($action === 'login' && method_is('POST')) {
     $user = $st->fetch();
 
     if (!$user || !password_verify($password, $user['password'])) {
+        login_record_fail();
         json_error('Email ou mot de passe incorrect', 401);
     }
+    login_reset_fails();
 
     $userData = ['id' => $user['id'], 'nom' => $user['nom'], 'email' => $user['email'], 'role' => $user['role']];
     $_SESSION['user'] = $userData;

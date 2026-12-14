@@ -31,7 +31,7 @@ define('GOOGLE_API_KEY', '');
 
 // Notifications e-mail
 define('NOTIFY_FROM',  'noreply@votre-domaine.fr');  // adresse expéditeur
-define('NOTIFY_TOKEN', '');                           // token optionnel pour sécuriser l'accès HTTP au cron
+define('NOTIFY_TOKEN', '');                           // requis pour appeler le cron par HTTP (vide = CLI seulement)
 define('SITE_URL',     'https://votre-domaine.fr/familia');
 
 require_once __DIR__ . '/lib/helpers.php';
