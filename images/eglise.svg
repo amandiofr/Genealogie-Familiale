@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 36" width="50" height="36">
-  <!-- Église de Vila Cã : haut clocher blanc à bulbe et pinacles, nef blanche au toit de tuiles -->
+  <!-- Église de village : haut clocher blanc à bulbe et pinacles, nef blanche au toit de tuiles -->
   <g stroke="#5a4e3a" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">
     <!-- Nef : mur et toit de tuiles -->
     <path d="M17 23 H46 V35 H17 Z" fill="#fff"/>
