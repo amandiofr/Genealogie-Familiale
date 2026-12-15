@@ -33,16 +33,51 @@ async function loadTimeline() {
     const arbre = _arbres.find(a => a.id === _currentArbreId);
     return arbre ? new Set(arbre.membres.map(Number)) : null;
   })();
+  const isDirect = id => _directMembers ? _directMembers.has(Number(id)) : inCurrentTreeDirect(Number(id));
+  const pairKey = (a, b) => [Number(a), Number(b)].sort((x, y) => x - y).join('-');
+  const conjointLinks = (_allLiens || []).filter(l => l.type === 'conjoint');
+  const linkByPair = new Map(conjointLinks.map(l => [pairKey(l.personne_a, l.personne_b), l]));
+
+  // Mariages saisis comme événement ; sans date, on reprend celle du lien conjoint du couple
+  const coveredPairs = new Set();
   const filteredEvts = evts.filter(e => e.type === 'mariage' && (!_directMembers || e.personne_ids.some(id => _directMembers.has(id))));
   filteredEvts.forEach(e => {
-    const group = 'mariage';
+    const ids = e.personne_ids || [];
+    let linkDate = null;
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      const k = pairKey(ids[i], ids[j]);
+      coveredPairs.add(k);
+      if (!linkDate && linkByPair.get(k)?.date_debut) linkDate = linkByPair.get(k).date_debut;
+    }
+    const date = e.date_debut || linkDate || null;
     entries.push({
-      group,
-      date: e.date_debut || null,
+      group: 'mariage',
+      date,
       icon: EVT_ICONS[e.type] || '📌',
       title: e.titre,
-      sub: fmtDate(e.date_debut) || null,
+      sub: fmtDate(date) || null,
       onclick: `openEvent(${e.id})`
+    });
+  });
+
+  // Mariages saisis seulement comme lien conjoint (avec une date), sans événement correspondant
+  const seenPairs = new Set();
+  conjointLinks.forEach(l => {
+    const k = pairKey(l.personne_a, l.personne_b);
+    if (!l.date_debut || coveredPairs.has(k) || seenPairs.has(k)) return;
+    if (!isDirect(l.personne_a) && !isDirect(l.personne_b)) return;
+    seenPairs.add(k);
+    const pa = people.find(p => p.id === Number(l.personne_a));
+    const pb = people.find(p => p.id === Number(l.personne_b));
+    if (!pa || !pb) return;
+    const main = isDirect(pa.id) ? pa : pb;
+    entries.push({
+      group: 'mariage',
+      date: l.date_debut,
+      icon: EVT_ICONS.mariage || '💍',
+      title: `${pa.prenom} & ${pb.prenom}`,
+      sub: fmtDate(l.date_debut) || null,
+      onclick: `openPerson(${main.id})`
     });
   });
 
