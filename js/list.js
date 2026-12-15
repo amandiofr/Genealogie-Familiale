@@ -201,11 +201,17 @@ async function openPerson(id) {
       : null;
     const dateSpan = d => d ? ` <span style="color:var(--ink3);font-size:.75em;">${fmtDate(d)}</span>` : '';
     const unionDate = isSpouse ? (wedding?.date_debut || l.date_debut) : null;
+    // Date de l'événement et date du lien renseignées mais différentes : date en rouge,
+    // la date du lien s'affiche au survol.
+    const dateMismatch = !!(wedding?.date_debut && l.date_debut && wedding.date_debut !== l.date_debut);
+    const unionDateSpan = dateMismatch
+      ? ` <span style="color:#c44;font-weight:600;font-size:.75em;" title="${encodeHTML(T('wedding_date_mismatch')+' '+fmtDate(l.date_debut))}">${fmtDate(unionDate)}</span>`
+      : dateSpan(unionDate);
     let unionPart = '';
     if (l.type==='conjoint' && (wedding || unionDate)) {
       const church = `<img src="images/eglise.svg?v=2" alt="💒" style="height:20px;vertical-align:-5px;margin-left:2px;">`;
       unionPart = wedding
-        ? ` <span class="fl-wedding" onclick="event.stopPropagation();openEvent(${wedding.id})" title="${encodeHTML(wedding.titre||'')}" style="cursor:pointer;">${church}${dateSpan(unionDate)}</span>`
+        ? ` <span class="fl-wedding" onclick="event.stopPropagation();openEvent(${wedding.id})" title="${encodeHTML(wedding.titre||'')}" style="cursor:pointer;">${church}${unionDateSpan}</span>`
         : ` ${church}${dateSpan(unionDate)}`;
     } else if (unionDate) {
       unionPart = `${l.naissance ? ` <span style="color:var(--ink3);font-size:.75em;">·</span>` : ''}${dateSpan(unionDate)}`;
