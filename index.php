@@ -23,12 +23,12 @@ $v = fn($f) => filemtime(__DIR__ . '/' . $f);
       <button class="active" data-view="tree">Arbre</button>
       <button data-view="list">Personnes</button>
       <button data-view="events">Événements</button>
-      <button data-view="anecdotes">Anecdotes</button>
       <button data-view="news">News</button>
       <button data-view="carte">Carte</button>
       <div class="admin-nav-wrap" id="nav-plus-wrap">
         <button id="nav-plus"><span id="nav-plus-text">Plus</span> <span style="font-size:.65em;opacity:.7;">▾</span></button>
         <div class="admin-dropdown" id="plus-dropdown">
+          <button data-view="anecdotes">Anecdotes</button>
           <button data-view="tresors">Trésors</button>
           <button data-view="recettes">Recettes</button>
           <button data-view="autos">Autos</button>
