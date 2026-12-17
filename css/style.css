@@ -63,6 +63,7 @@ nav button.active{background:var(--ink);color:var(--bg);}
 .p-card-compact.male,.p-card-compact.female{border-top:none !important;}
 .p-card-compact .p-name{margin-bottom:1px;}
 .p-year{font-size:.7rem;color:var(--ink3);font-family:'Cormorant Garamond',serif;font-style:italic;text-align:center;margin-top:1px;}
+@media (pointer:fine){.p-year{font-size:.85rem;}} /* PC : dates un peu plus grandes que sur téléphone non agrandi */
 
 /* ── LISTE ──────────────────────────────────────────────── */
 .search-wrap{display:flex;gap:10px;margin-bottom:1rem;align-items:center;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:0 12px;}
