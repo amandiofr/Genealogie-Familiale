@@ -9,7 +9,7 @@ $v = fn($f) => filemtime(__DIR__ . '/' . $f);
 <link rel="icon" type="image/png" href="familia.png">
 <meta name="version" content="2.1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&display=block" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=<?= $v('css/style.css') ?>">
 </head>
 </head>
