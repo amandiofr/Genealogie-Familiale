@@ -252,18 +252,9 @@ function build_livre_html(PDO $db, bool $autoPrint = true, string $imgBase = '..
 
     // ── Fiches, chapitre par chapitre ─────────────────────────
     $fiches = '';
-    $sommaire = '';
     $nbGenMax = 0;
     foreach ($arbres as $ci => $arbre) {
-        $chap = $ci + 1;
-        $premier = $arbre['propres'] ? $num[$arbre['propres'][0]] : null;
-        $dernier = $arbre['propres'] ? $num[end($arbre['propres'])] : null;
-        $plage = $premier ? ($premier === $dernier ? "n° $premier" : "n° $premier à $dernier") : '';
-        $sommaire .= '<tr><td class="chn">' . $chap . '</td><td>' . livre_e($arbre['titre'])
-            . ($arbre['sous'] ? '<div class="mut">' . livre_e($arbre['sous']) . '</div>' : '')
-            . '</td><td class="num">' . $plage . '</td></tr>';
-
-        $fiches .= '<section class="chapitre"><div class="chap-tete"><div class="chap-num">Chapitre ' . $chap . '</div>'
+        $fiches .= '<section class="chapitre"><div class="chap-tete">'
             . '<h2 class="chap">' . livre_e($arbre['titre']) . '</h2>'
             . ($arbre['sous'] ? '<div class="chap-sous">' . livre_e($arbre['sous']) . '</div>' : '')
             . '<div class="chap-sous">' . count($arbre['membres']) . ' personnes</div></div>';
@@ -283,24 +274,12 @@ function build_livre_html(PDO $db, bool $autoPrint = true, string $imgBase = '..
                                    $ref, $parNaissance, $nomComplet, $imgBase, $genreDe);
         }
         if ($arbre['ailleurs']) {
-            $fiches .= '<div class="ailleurs"><b>Font aussi partie de cet arbre</b> (fiche dans un autre chapitre) :<br>'
+            $fiches .= '<div class="ailleurs"><b>Font aussi partie de cet arbre</b> (fiche dans un autre arbre) :<br>'
                 . implode(' · ', array_map($ref, $arbre['ailleurs'])) . '</div>';
         }
         $fiches .= '</section>';
     }
 
-    // ── Index alphabétique ────────────────────────────────────
-    $idx = array_map(fn($id) => $byId[$id], array_keys($num));
-    usort($idx, fn($a, $b) => [mb_strtolower($a['nom']), mb_strtolower($a['prenom'])] <=> [mb_strtolower($b['nom']), mb_strtolower($b['prenom'])]);
-    $idxHtml = '';
-    foreach ($idx as $p) {
-        $an = trim(($p['naissance'] ? substr($p['naissance'], 0, 4) : '') . ($p['deces'] ? '–' . substr($p['deces'], 0, 4) : ''));
-        $idxHtml .= '<div><span>' . livre_e($p['nom'] . ', ' . $p['prenom']) . ($an ? ' <span class="mut">' . livre_e($an) . '</span>' : '')
-            . '</span><span class="num">' . $num[(int)$p['id']] . '</span></div>';
-    }
-
-    $nbM = count($num);
-    $nbC = count($arbres);
     $date = livre_date(date('Y-m-d'));
     $print = $autoPrint ? '<script>window.addEventListener("load",()=>setTimeout(()=>window.print(),300));</script>' : '';
 
@@ -317,25 +296,12 @@ function build_livre_html(PDO $db, bool $autoPrint = true, string $imgBase = '..
 body { font-family: Georgia, 'Times New Roman', serif; color: #222; font-size: 10.5pt; line-height: 1.4; margin: 0; background: #fff; }
 .aide { font-family: system-ui, sans-serif; background: #fff8e1; border: 1px solid #e0c060; padding: 10px 14px; margin: 12px; border-radius: 6px; font-size: 10pt; }
 @media print { .aide { display: none; } }
-.garde { height: 250mm; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; page-break-after: always; }
-.garde h1 { font-size: 34pt; font-weight: normal; margin: 0 0 .3em; letter-spacing: .03em; }
-.garde .sous { font-size: 13pt; color: #555; }
-.garde .chiffres { margin-top: 2.5em; font-size: 11pt; color: #444; }
-.garde .note { margin-top: 4em; max-width: 120mm; font-size: 9.5pt; color: #666; font-style: italic; }
-h2 { font-weight: normal; font-size: 18pt; border-bottom: 1px solid #999; padding-bottom: 3px; margin: 0 0 10px; }
 h3.gen { break-after: avoid; page-break-after: avoid; font-weight: normal; font-size: 14pt; color: #555; border-bottom: 1px solid #ccc; padding-bottom: 2px; margin: 16px 0 6px; }
-.chapitre { page-break-before: always; }
+.chapitre + .chapitre { break-before: page; page-break-before: always; }
 .chap-tete { text-align: center; margin: 6mm 0 8mm; }
-.chap-num { text-transform: uppercase; letter-spacing: .2em; font-size: 9pt; color: #8a6d3b; }
-h2.chap { border: 0; font-size: 24pt; margin: 4px 0; }
+h2.chap { font-weight: normal; font-size: 24pt; margin: 4px 0; }
 .chap-sous { color: #666; font-size: 10.5pt; }
 .ailleurs { margin-top: 12px; font-size: 9.5pt; color: #444; line-height: 1.6; page-break-inside: avoid; }
-.sommaire { page-break-after: always; }
-.sommaire table { width: 100%; }
-.sommaire td { padding: 5px 6px; border-bottom: 1px dotted #ccc; vertical-align: top; }
-.sommaire td.chn { width: 10mm; color: #8a6d3b; }
-.sommaire td.num { text-align: right; white-space: nowrap; }
-.partie { page-break-before: always; }
 .fiche { display: grid; grid-template-columns: 24mm 1fr; column-gap: 5mm; padding: 8px 0 10px; border-bottom: 1px solid #ddd; page-break-inside: avoid; }
 .portrait { width: 24mm; height: 30mm; object-fit: cover; border-radius: 3px; border: 1px solid #ccc; }
 .portrait.vide { display: flex; align-items: center; justify-content: center; background: #f2f0ea; color: #999; font-size: 16pt; }
@@ -347,33 +313,13 @@ td { vertical-align: top; padding: 1px 0; }
 .bio { grid-column: 1 / -1; margin-top: 6px; font-size: 9.5pt; text-align: justify; color: #333; }
 .mut { color: #777; font-weight: normal; }
 .num { color: #8a6d3b; font-size: 9pt; white-space: nowrap; }
-.index { columns: 2; column-gap: 10mm; font-size: 9.5pt; }
-.index div { display: flex; justify-content: space-between; gap: 6px; border-bottom: 1px dotted #ccc; break-inside: avoid; padding: 1px 0; }
 </style>
 </head>
 <body>
 <div class="aide">Pour obtenir le PDF : dans la fenêtre d'impression, choisis « Enregistrer au format PDF » comme imprimante. Pense à cocher « Graphiques d'arrière-plan » et à décocher « En-têtes et pieds de page ».</div>
 
-<div class="garde">
-  <h1>Livre de famille</h1>
-  <div class="sous">Généalogie familiale</div>
-  <div class="chiffres">{$nbM} membres · {$nbC} arbres</div>
-  <div class="note">Document tiré du site familial le {$date}. Le livre suit les arbres du site : un chapitre par arbre. Chaque personne porte un numéro et n'a qu'une fiche ; les renvois « → n° » indiquent la fiche de ses parents, conjoints et enfants. Un index alphabétique se trouve à la fin.</div>
-</div>
-
-<div class="sommaire">
-<h2>Sommaire</h2>
-<table>{$sommaire}
-<tr><td class="chn"></td><td>Index alphabétique</td><td></td></tr>
-</table>
-</div>
-
 {$fiches}
 
-<div class="partie">
-<h2>Index alphabétique</h2>
-<div class="index">{$idxHtml}</div>
-</div>
 {$print}
 </body>
 </html>
