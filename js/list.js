@@ -199,22 +199,24 @@ async function openPerson(id) {
     const wedding = l.type==='conjoint'
       ? (p.evenements||[]).find(e=>e.type==='mariage' && (e.personne_ids||[]).includes(Number(lid)))
       : null;
-    const dateSpan = d => d ? ` <span style="color:var(--ink3);font-size:.75em;">${fmtDate(d)}</span>` : '';
+    const dateSpan = d => d ? ` <span class="fl-date" style="color:var(--ink3);">${fmtDate(d)}</span>` : '';
     const unionDate = isSpouse ? (wedding?.date_debut || l.date_debut) : null;
     // Date de l'événement et date du lien renseignées mais différentes : date en rouge,
     // la date du lien s'affiche au survol.
     const dateMismatch = !!(wedding?.date_debut && l.date_debut && wedding.date_debut !== l.date_debut);
     const unionDateSpan = dateMismatch
-      ? ` <span style="color:#c44;font-weight:600;font-size:.75em;" title="${encodeHTML(T('wedding_date_mismatch')+' '+fmtDate(l.date_debut))}">${fmtDate(unionDate)}</span>`
+      ? ` <span class="fl-date" style="color:#c44;font-weight:600;" title="${encodeHTML(T('wedding_date_mismatch')+' '+fmtDate(l.date_debut))}">${fmtDate(unionDate)}</span>`
       : dateSpan(unionDate);
     let unionPart = '';
     if (l.type==='conjoint' && (wedding || unionDate)) {
-      const church = `<img src="images/eglise.svg?v=2" alt="💒" style="height:20px;vertical-align:-5px;margin-left:2px;">`;
+      // L'église et la date du mariage restent ensemble quand la ligne déborde (nowrap) ;
+      // l'église occupe la largeur d'une bague invisible (.fl-ico) : les dates s'alignent même avec le zoom de texte
+      const church = `<span class="fl-ico"><span class="fl-ico-w" aria-hidden="true">💍</span><img src="images/eglise.svg?v=2" alt="💒" style="height:20px;"></span>`;
       unionPart = wedding
-        ? ` <span class="fl-wedding" onclick="event.stopPropagation();openEvent(${wedding.id})" title="${encodeHTML(wedding.titre||'')}" style="cursor:pointer;">${church}${unionDateSpan}</span>`
-        : ` ${church}${dateSpan(unionDate)}`;
+        ? ` <span class="fl-wedding" onclick="event.stopPropagation();openEvent(${wedding.id})" title="${encodeHTML(wedding.titre||'')}" style="cursor:pointer;white-space:nowrap;">${church}${unionDateSpan}</span>`
+        : ` <span style="white-space:nowrap;">${church}${dateSpan(unionDate)}</span>`;
     } else if (unionDate) {
-      unionPart = `${l.naissance ? ` <span style="color:var(--ink3);font-size:.75em;">·</span>` : ''}${dateSpan(unionDate)}`;
+      unionPart = `${l.naissance ? ` <span class="fl-date" style="color:var(--ink3);">·</span>` : ''}${dateSpan(unionDate)}`;
     }
     const roleLine = `${l.role}${dateSpan(l.naissance)}${unionPart}`;
     return `<div class="family-link" onclick="openPerson(${lid})">${fav}<div><div class="fl-name">${l.prenom}</div><div class="fl-role">${roleLine}</div></div><span style="margin-left:auto;color:var(--ink3);font-size:.8rem;">›</span>${editBtn}${delBtn}</div>`;
