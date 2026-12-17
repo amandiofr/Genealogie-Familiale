@@ -508,7 +508,7 @@ function exportTreePDF() {
 <style>
 ${styles}
 @page { size: ${w}px ${h}px; margin: 0; }
-body { margin: 0; background: #faf9f6; }
+body { margin: 0; background: var(--bg); }
 svg { display: block; }
 </style>
 </head>

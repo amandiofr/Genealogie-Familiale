@@ -8,6 +8,20 @@
   --border:rgba(26,24,20,.1);--border2:rgba(26,24,20,.06);
   --shadow:0 2px 20px rgba(26,24,20,.06);--shadow-lg:0 8px 40px rgba(26,24,20,.12);
   --r:10px;
+  color-scheme:light dark;
+}
+/* Thème sombre : suit le réglage du navigateur / du système */
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#1c1a17;--bg2:#27241f;--bg3:#34302a;
+    --ink:#ece7df;--ink2:#bcb5aa;--ink3:#8c857a;
+    --accent:#b8956a;--accent2:#c9a87c;--accent3:#3a3128;
+    --male:#243844;--male-b:#6f93a6;--male-t:#bcd6e4;
+    --female:#40283a;--female-b:#a8789a;--female-t:#ebc8de;
+    --border:rgba(255,255,255,.12);--border2:rgba(255,255,255,.07);
+    --shadow:0 2px 20px rgba(0,0,0,.35);--shadow-lg:0 8px 40px rgba(0,0,0,.5);
+    --danger-bg:rgba(204,68,68,.15);--admin-bg:#3a3128;--editeur-bg:#1f3330;--editeur-t:#7cc4b0;
+  }
 }
 html{overflow-x:hidden;}
 body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;overflow-x:hidden;}
@@ -166,7 +180,7 @@ nav button.active{background:var(--ink);color:var(--bg);}
 .btn-secondary{background:none;color:var(--ink);border:1px solid var(--border);border-radius:7px;padding:9px 20px;font-family:'DM Sans',sans-serif;font-size:.85rem;cursor:pointer;transition:all .15s;}
 .btn-secondary:hover{background:var(--bg2);}
 .btn-danger{background:none;color:#c44;border:1px solid #c44;border-radius:7px;padding:9px 16px;font-family:'DM Sans',sans-serif;font-size:.82rem;cursor:pointer;transition:all .15s;}
-.btn-danger:hover{background:#fde;}
+.btn-danger:hover{background:var(--danger-bg,#fde);}
 
 /* ── UPLOAD ZONE ─────────────────────────────────────────── */
 .upload-zone{border:1.5px dashed var(--border);border-radius:8px;padding:20px;text-align:center;cursor:pointer;transition:all .15s;position:relative;}
@@ -189,8 +203,8 @@ nav button.active{background:var(--ink);color:var(--bg);}
   .user-row .user-actions{margin-left:auto;}
 }
 .role-badge{font-size:.65rem;padding:3px 8px;border-radius:10px;font-weight:500;}
-.role-badge.admin{background:#f0ede8;color:var(--accent);}
-.role-badge.editeur{background:#e8f0ee;color:#2a6a5a;}
+.role-badge.admin{background:var(--admin-bg,#f0ede8);color:var(--accent);}
+.role-badge.editeur{background:var(--editeur-bg,#e8f0ee);color:var(--editeur-t,#2a6a5a);}
 .role-badge.lecteur{background:var(--bg2);color:var(--ink3);}
 
 /* ── NEWS ────────────────────────────────────────────────── */
