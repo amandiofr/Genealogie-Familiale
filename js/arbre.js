@@ -46,8 +46,8 @@ function drawTree(allLiens) {
     ? people.filter(p => _currentMembers.has(Number(p.id)))
     : people;
   const container = document.getElementById('tree-container');
-  const cW         = 46;
-  const cH         = 82;
+  const cW         = 63;   // +37 % : « Maria do » et « 1900–1989 » tiennent sur une ligne avec un texte agrandi à 147 % (S25)
+  const cH         = 95;
   const cGapX      = 12;
   const cGapY      = 50;
   const cCoupleGap = 10;
@@ -354,7 +354,7 @@ function drawTree(allLiens) {
     const key = [l.personne_a, l.personne_b].sort().join('-');
     if (drawnCouple.has(key)) return;
     drawnCouple.add(key);
-    const avatarCenter = 3 + 18;
+    const avatarCenter = 3 + 49 / 2; // padding + moitié de la photo compacte (49 px)
     const left  = posA.x < posB.x ? posA : posB;
     const right = posA.x < posB.x ? posB : posA;
     const x1 = left.x + vHalf * 2;

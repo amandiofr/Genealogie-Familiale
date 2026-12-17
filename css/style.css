@@ -59,7 +59,7 @@ nav button.active{background:var(--ink);color:var(--bg);}
 .p-dates{font-size:.72rem;color:var(--ink3);font-family:'Cormorant Garamond',serif;font-style:italic;}
 .p-maiden{font-size:.58rem;color:var(--ink3);font-style:italic;margin-bottom:1px;}
 .p-card-compact{padding:3px 0;width:100%;border:none !important;}
-.p-card-compact .p-avatar{margin-bottom:2px;}
+.p-card-compact .p-avatar{width:49px;height:49px;margin-bottom:2px;}
 .p-card-compact.male,.p-card-compact.female{border-top:none !important;}
 .p-card-compact .p-name{margin-bottom:1px;}
 .p-year{font-size:.7rem;color:var(--ink3);font-family:'Cormorant Garamond',serif;font-style:italic;text-align:center;margin-top:1px;}
