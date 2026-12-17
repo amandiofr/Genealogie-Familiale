@@ -14,6 +14,14 @@ if ($action === 'gedcom' && $method === 'GET') {
     exit;
 }
 
+// ── LIVRE DE FAMILLE (page imprimable → PDF) ─────────────────────────────────
+if ($action === 'livre' && $method === 'GET') {
+    require_once __DIR__ . '/../lib/livre.php';
+    header('Content-Type: text/html; charset=utf-8');
+    echo build_livre_html($db);
+    exit;
+}
+
 // ── EXPORT JSON ───────────────────────────────────────────────────────────────
 if ($action === 'json' && $method === 'GET') {
     header('Content-Type: application/json; charset=utf-8');
