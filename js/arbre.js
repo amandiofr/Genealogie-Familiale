@@ -334,7 +334,7 @@ function drawTree(allLiens) {
     if (!children.length) return;
     // Trier les enfants de gauche à droite
     children.sort((a,b) => a.cx - b.cx);
-    const midY = srcY + cGapY * 0.73;
+    const midY = srcY + cGapY * 0.73 + 3; // +3 px : la carte d'un nom sur 3 lignes (texte agrandi, S25) ne recouvre plus la barre
 
     const minX = Math.min(srcX, children[0].cx);
     const maxX = Math.max(srcX, children[children.length-1].cx);
