@@ -289,7 +289,8 @@ function drawTree(allLiens) {
     if (!moved) break;
   }
 
-  const totalHeight = sortedGens.length * (cH + cGapY) + TREE_TOP + 30;
+  const TREE_BOTTOM = 27; // espace sous la dernière génération (80 px auparavant)
+  const totalHeight = sortedGens.length * (cH + cGapY) - cGapY + TREE_TOP + TREE_BOTTOM;
   let maxRight = 0;
   treePeople.forEach(p => {
     if (cardPositions[p.id]) maxRight = Math.max(maxRight, cardPositions[p.id].x + cW);
