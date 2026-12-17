@@ -43,7 +43,7 @@ nav button.active{background:var(--ink);color:var(--bg);}
 #view-tree.active{display:flex;flex-direction:column;}
 #view-tree .tree-wrap{overflow:auto;flex:1;min-height:0;cursor:grab;user-select:none;padding-bottom:env(safe-area-inset-bottom,0px);}
 #view-tree .tree-wrap:active{cursor:grabbing;}
-.tree-hint{text-align:center;color:var(--ink3);font-size:.75rem;padding:4px 0 16px;letter-spacing:.02em;}
+.tree-hint{text-align:center;color:var(--ink3);font-size:.75rem;padding:4px 0 8px;letter-spacing:.02em;}
 #tree-svg{display:block;}
 /* Cartes personnes dans le SVG (foreignObject) */
 .p-card{width:118px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:9px 8px 7px;cursor:pointer;transition:box-shadow .2s,border-color .2s;text-align:center;box-sizing:border-box;}
@@ -298,7 +298,10 @@ nav button.active{background:var(--ink);color:var(--bg);}
 @media(max-width:600px){
   .form-grid{grid-template-columns:1fr;}
   .full{grid-column:1;}
-  header{padding:.3rem 1rem;}
+  header{padding:.3rem .75rem;}
+  .header-right{gap:4px;}
+  #lang-btn{padding:4px 6px !important;}
+  #btn-logout{padding:5px 6px !important;}
   .view-inner{padding:1rem;}
 }
 @media(max-width:600px){

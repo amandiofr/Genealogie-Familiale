@@ -173,6 +173,7 @@ function drawTree(allLiens) {
 
   // ── 3. Positionnement : séquentiel gauche à droite, sans superposition
   const MARGIN = 60;
+  const TREE_TOP = 25; // espace au-dessus de la première génération
   const cardPositions = {};
 
   function setUnitX(u, x) {
@@ -188,7 +189,7 @@ function drawTree(allLiens) {
   }
 
   sortedGens.forEach((gen, gi) => {
-    const y = 50 + gi * (cH + cGapY);
+    const y = TREE_TOP + gi * (cH + cGapY);
     let cx = MARGIN;
     (units[gen] || []).forEach(u => {
       u.y = y;
@@ -288,7 +289,7 @@ function drawTree(allLiens) {
     if (!moved) break;
   }
 
-  const totalHeight = sortedGens.length * (cH + cGapY) + 80;
+  const totalHeight = sortedGens.length * (cH + cGapY) + TREE_TOP + 30;
   let maxRight = 0;
   treePeople.forEach(p => {
     if (cardPositions[p.id]) maxRight = Math.max(maxRight, cardPositions[p.id].x + cW);
@@ -365,7 +366,7 @@ function drawTree(allLiens) {
 
   // ── 4c. Étiquettes de génération
   sortedGens.forEach((gen, gi) => {
-    const y = 50 + gi*(cH+cGapY) + cH/2;
+    const y = TREE_TOP + gi*(cH+cGapY) + cH/2;
     svg += `<text x="14" y="${r(y)}" text-anchor="middle" dominant-baseline="middle"
       font-size="8.5" fill="rgba(154,148,140,0.55)" font-family="'DM Sans',sans-serif"
       transform="rotate(-90,14,${r(y)})">${genLabel(gen).toUpperCase()}</text>`;
