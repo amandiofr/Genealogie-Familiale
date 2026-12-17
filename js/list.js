@@ -155,7 +155,8 @@ async function openPerson(id) {
       const sp = people.find(x => x.id === sid);
       if (!sp) continue;
       shownParentIds.add(sid);
-      extraParents.push({ _computed:true, lien_id:null, personne_a:sid, personne_b:id,
+      // _viaPid/_viaLid : lien réel à modifier par le crayon (celui de l'autre parent avec cet enfant)
+      extraParents.push({ _computed:true, lien_id:null, _viaPid:parentId, _viaLid:pl.lien_id, personne_a:sid, personne_b:id,
         type:'parent_enfant', prenom:sp.prenom, nom:sp.nom||'', genre:sp.genre,
         chemin_thumb:sp.chemin_thumb||null, role:'👨‍👩‍👧', naissance:sp.naissance });
     }
@@ -173,7 +174,8 @@ async function openPerson(id) {
       const ch = people.find(x => x.id === childId);
       if (!ch) continue;
       seenChildren.add(childId);
-      extraEnfants.push({ _computed:true, lien_id:null, personne_a:id, personne_b:childId,
+      // _viaPid/_viaLid : lien réel à modifier par le crayon (celui du conjoint avec cet enfant)
+      extraEnfants.push({ _computed:true, lien_id:null, _viaPid:sid, _viaLid:l.id, personne_a:id, personne_b:childId,
         type:'parent_enfant', prenom:ch.prenom, nom:ch.nom||'', genre:ch.genre,
         chemin_thumb:ch.chemin_thumb||null, role:ch.genre==='male'?'👦':'👧', naissance:ch.naissance });
     }
@@ -186,6 +188,11 @@ async function openPerson(id) {
     const isDirect = !l._computed && !!l.lien_id;
     const lid=Number(l.personne_a)===id?l.personne_b:l.personne_a;
     const fav=l.chemin_thumb?`<div class="fl-av ${l.genre}"><img src="${imgUrl(l.chemin_thumb)}" alt=""></div>`:`<div class="fl-av ${l.genre}">${(l.prenom[0]||'')+(l.nom[0]||'')}</div>`;
+    // Ligne déduite (enfant du conjoint, conjoint d'un parent) : le crayon modifie le lien réel
+    // du conjoint ou de l'autre parent, sans croix de suppression.
+    const viaBtn = !isDirect && l._viaLid && currentUser.role!=='lecteur'
+      ? `<button class="fl-via-edit-btn" data-pid="${l._viaPid}" data-lid="${l._viaLid}" data-ret="${id}" title="${encodeHTML(people.find(x=>x.id==l._viaPid)?.prenom||'')}" style="background:none;border:none;color:var(--ink3);cursor:pointer;font-size:.7rem;padding:0 2px;line-height:1;">✏️</button>`
+      : '';
     const editBtn = isDirect && currentUser.role!=='lecteur'
       ? `<button class="fl-edit-btn" data-pid="${id}" data-lid="${l.lien_id}" data-type="${l.type}" data-debut="${l.date_debut||''}" data-fin="${l.date_fin||''}" data-notes="${encodeHTML(l.notes||'')}" style="background:none;border:none;color:var(--ink3);cursor:pointer;font-size:.7rem;padding:0 2px;line-height:1;">✏️</button>`
       : '';
@@ -219,7 +226,7 @@ async function openPerson(id) {
       unionPart = `${l.naissance ? ` <span class="fl-date" style="color:var(--ink3);">·</span>` : ''}${dateSpan(unionDate)}`;
     }
     const roleLine = `${l.role}${dateSpan(l.naissance)}${unionPart}`;
-    return `<div class="family-link" onclick="openPerson(${lid})">${fav}<div><div class="fl-name">${l.prenom}</div><div class="fl-role">${roleLine}</div></div><span style="margin-left:auto;color:var(--ink3);font-size:.8rem;">›</span>${editBtn}${delBtn}</div>`;
+    return `<div class="family-link" onclick="openPerson(${lid})">${fav}<div><div class="fl-name">${l.prenom}</div><div class="fl-role">${roleLine}</div></div><span style="margin-left:auto;color:var(--ink3);font-size:.8rem;">›</span>${editBtn}${viaBtn}${delBtn}</div>`;
   };
   if(allFamily.length){
     html+=`<div class="modal-section"><div class="sec-title">${T('sec_famille')}</div>`;
@@ -316,6 +323,12 @@ async function openPerson(id) {
     if (eb) {
       e.stopPropagation();
       showLienEditForm(+eb.dataset.pid, +eb.dataset.lid, eb.dataset.type, eb.dataset.debut, eb.dataset.fin, eb.dataset.notes);
+      return;
+    }
+    const vb = e.target.closest('.fl-via-edit-btn');
+    if (vb) {
+      e.stopPropagation();
+      editViaLien(+vb.dataset.pid, +vb.dataset.lid, +vb.dataset.ret);
       return;
     }
     const db = e.target.closest('.fl-del-btn');
@@ -695,7 +708,18 @@ async function saveLien(personId) {
   } catch(e) { toast(e.message, 'error'); }
 }
 
-function showLienEditForm(personId, lienId, type, dateDebut, dateFin, notes) {
+// Crayon d'une ligne déduite : relit le lien réel (notes comprises) chez le conjoint,
+// puis ouvre le formulaire ; après l'enregistrement on revient sur la fiche de départ.
+async function editViaLien(personId, lienId, returnId) {
+  try {
+    const p = await api('GET', `api/personnes.php?id=${personId}`);
+    const l = (p.liens||[]).find(x => Number(x.lien_id) === lienId);
+    if (!l) { toast(T('err_unexpected'), 'error'); return; }
+    showLienEditForm(personId, lienId, l.type, l.date_debut||'', l.date_fin||'', l.notes||'', returnId);
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+function showLienEditForm(personId, lienId, type, dateDebut, dateFin, notes, returnId) {
   document.getElementById('modal-person-edit').innerHTML = `
     <div class="modal-hd" style="padding:1.2rem 1.4rem .8rem;">
       <div style="flex:1;font-family:'Cormorant Garamond',serif;font-size:1.25rem;font-weight:500;">${T('form_title_edit_link')}</div>
@@ -715,7 +739,7 @@ function showLienEditForm(personId, lienId, type, dateDebut, dateFin, notes) {
       </div>
       <div class="fg"><label>${T('lbl_notes')}</label><input id="le-notes" value="${encodeHTML(notes)}" placeholder="${T('ph_notes_lien')}"></div>
       <div class="form-actions">
-        <button class="btn-primary" onclick="saveLienEdit(${personId},${lienId})">${T('form_save')}</button>
+        <button class="btn-primary" onclick="saveLienEdit(${personId},${lienId},${returnId||personId})">${T('form_save')}</button>
         <button class="btn-secondary" onclick="closeOverlay('modal-person-edit-overlay')">${T('form_cancel')}</button>
       </div>
     </div>`;
@@ -723,7 +747,7 @@ function showLienEditForm(personId, lienId, type, dateDebut, dateFin, notes) {
   document.getElementById('modal-person-edit-overlay').classList.add('open');
 }
 
-async function saveLienEdit(personId, lienId) {
+async function saveLienEdit(personId, lienId, returnId = personId) {
   const body = {
     type:       document.getElementById('le-type').value,
     date_debut: document.getElementById('le-debut').value || null,
@@ -736,7 +760,7 @@ async function saveLienEdit(personId, lienId) {
     _refreshActiveView();
     closeOverlay('modal-person-edit-overlay');
     toast(T('toast_lien_edited'));
-    openPerson(personId);
+    openPerson(returnId);
   } catch(e) { toast(e.message, 'error'); }
 }
 
