@@ -231,7 +231,7 @@ $v = fn($f) => filemtime(__DIR__ . '/' . $f);
   <div class="view-inner">
     <h2 id="view-admin-export-heading" style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:400;margin-bottom:1.2rem;">Export des données</h2>
     <div class="form-card">
-      <a class="export-btn" href="api/export.php?action=livre" target="_blank">
+      <a class="export-btn" href="api/export.php?action=livre" target="_blank" onclick="this.href='api/export.php?action=livre&lang='+encodeURIComponent(currentLang)+'&tr='+(autoTranslate?1:0)+(_currentArbreId?'&arbre='+encodeURIComponent(_currentArbreId):'')">
         <span style="font-size:1.1rem;">📖</span>
         <div><div class="export-title" id="export-livre-title">Livre de famille (PDF)</div><div class="export-sub" id="export-livre-sub">Fiches des membres et liens familiaux, arbre par arbre, prêtes à imprimer ou garder en PDF</div></div>
         <span style="color:var(--ink3);">↓</span>

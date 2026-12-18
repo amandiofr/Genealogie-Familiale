@@ -18,7 +18,9 @@ if ($action === 'gedcom' && $method === 'GET') {
 if ($action === 'livre' && $method === 'GET') {
     require_once __DIR__ . '/../lib/livre.php';
     header('Content-Type: text/html; charset=utf-8');
-    echo build_livre_html($db);
+    // Langue, traduction automatique et arbre courant choisis sur le site (?lang=pt&tr=1&arbre=c_12)
+    echo build_livre_html($db, true, '../', (string)($_GET['lang'] ?? 'fr'), ($_GET['tr'] ?? '1') !== '0',
+                          isset($_GET['arbre']) ? (string)$_GET['arbre'] : null);
     exit;
 }
 

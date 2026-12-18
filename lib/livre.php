@@ -2,25 +2,35 @@
 // ─────────────────────────────────────────────────────────────
 //  LIVRE DE FAMILLE — page imprimable (Enregistrer en PDF)
 //  Contenu : membres des arbres et liens familiaux.
-//  Exclus : événements, anecdotes, trésors, recettes, voitures, albums.
+//  Exclus : événements (sauf déménagements), anecdotes, trésors, recettes, voitures, albums.
 // ─────────────────────────────────────────────────────────────
 
-const LIVRE_MOIS = ['janvier','février','mars','avril','mai','juin','juillet',
-                    'août','septembre','octobre','novembre','décembre'];
+require_once __DIR__ . '/livre_i18n.php';
 
 function livre_e(?string $s): string {
     return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 }
 
-/** 1950-03-12 → 12 mars 1950 ; 1950-03 → mars 1950 ; 1950 → 1950 */
+/** 1950-03-12 → 12 mars 1950 ; 1950-03 → mars 1950 ; 1950 → 1950 (dans la langue du livre) */
 function livre_date(?string $d): string {
     $d = trim((string)$d);
     if ($d === '') return '';
+    $L = LIVRE_I18N[livre_lang()];
     if (preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $d, $m)) {
         $j = (int)$m[3];
-        return ($j === 1 ? '1er' : $j) . ' ' . LIVRE_MOIS[(int)$m[2] - 1] . ' ' . $m[1];
+        return livre_t('date', ['d' => $j === 1 ? $L['premier'] : $j, 'm' => $L['mois'][(int)$m[2] - 1], 'y' => $m[1]]);
     }
-    if (preg_match('/^(\d{4})-(\d{2})$/', $d, $m)) return LIVRE_MOIS[(int)$m[2] - 1] . ' ' . $m[1];
+    if (preg_match('/^(\d{4})-(\d{2})$/', $d, $m)) {
+        return livre_t('date_m', ['m' => ($L['mois_seul'] ?? $L['mois'])[(int)$m[2] - 1], 'y' => $m[1]]);
+    }
+    return $d;
+}
+
+/** « date à lieu », « date », « à lieu » selon ce qui est connu. */
+function livre_date_lieu(?string $date, ?string $lieu): string {
+    $d = livre_date($date); $l = trim((string)$lieu);
+    if ($d !== '' && $l !== '') return livre_t('a_lieu', ['date' => $d, 'lieu' => $l]);
+    if ($l !== '') return livre_t('lieu_seul', ['lieu' => $l]);
     return $d;
 }
 
@@ -39,12 +49,14 @@ function livre_arbres(array $membresIds, array $estMembre, array $byId, array $p
 
     $couples = []; $dansCouple = [];
     usort($liens, fn($x, $y) => (int)$x['id'] <=> (int)$y['id']);
+    $idsArbre = [];
     foreach ($liens as $l) {
         if (!in_array($l['type'], ['conjoint', 'fiancailles'], true)) continue;
         $a = (int)$l['personne_a']; $b = (int)$l['personne_b'];
         if (!isset($estMembre[$a], $estMembre[$b])) continue;
         if (!$aParent($a) && !$aParent($b)) {
             $couples[] = [$a, $b];
+            $idsArbre[] = 'c_' . (int)$l['id'];
             $dansCouple[$a] = $dansCouple[$b] = true;
         }
     }
@@ -55,11 +67,11 @@ function livre_arbres(array $membresIds, array $estMembre, array $byId, array $p
     $seuls = [];
     $ids = $membresIds; sort($ids);
     foreach ($ids as $id) {
-        if (!$aParent($id) && !isset($dansCouple[$id]) && !isset($conjointDEnfant[$id])) $seuls[] = [$id];
+        if (!$aParent($id) && !isset($dansCouple[$id]) && !isset($conjointDEnfant[$id])) { $seuls[] = [$id]; $idsArbre[] = 'p_' . $id; }
     }
 
     $arbres = [];
-    foreach (array_merge($couples, $seuls) as $racine) {
+    foreach (array_merge($couples, $seuls) as $ia => $racine) {
         $vus = array_fill_keys($racine, true);
         $file = $racine;
         while ($file) {
@@ -78,12 +90,13 @@ function livre_arbres(array $membresIds, array $estMembre, array $byId, array $p
         if (count($r) === 2 && $r[0]['genre'] === 'female') $r = [$r[1], $r[0]];
         $plein = function (array $p) {
             $s = trim($p['prenom'] . ' ' . $p['nom']);
-            if ($p['nom_naiss'] && $p['nom_naiss'] !== $p['nom']) $s .= ', née ' . $p['nom_naiss'];
+            if ($p['nom_naiss'] && $p['nom_naiss'] !== $p['nom']) $s .= ', ' . livre_t('nee_sous') . ' ' . $p['nom_naiss'];
             return $s;
         };
         $arbres[] = [
+            'id'      => $idsArbre[$ia],
             'cle'     => mb_strtolower(implode(' ', array_column($r, 'prenom'))),
-            'titre'   => 'Famille de ' . implode(' et ', array_column($r, 'prenom')),
+            'titre'   => livre_t('famille', ['noms' => implode(' ' . livre_t('et') . ' ', array_column($r, 'prenom'))]),
             'sous'    => implode(' & ', array_map($plein, $r)),
             'directs' => $directs,
             'membres' => array_keys($tous),
@@ -94,21 +107,22 @@ function livre_arbres(array $membresIds, array $estMembre, array $byId, array $p
     return $arbres;
 }
 
-function livre_fiche(array $p, int $numero, array $parentsIds, array $conjointsL, array $enfantsIds,
-                     callable $ref, callable $parNaissance, callable $nomComplet, string $imgBase, array $genreDe): string {
+function livre_fiche(array $p, array $parentsIds, array $conjointsL, array $enfantsIds,
+                     callable $ref, callable $parNaissance, callable $nomComplet, string $imgBase, array $genreDe,
+                     array $demenagements = []): string {
     $f = $p['genre'] === 'female';
     $l = [];
-    if ($p['nom_naiss'] && $p['nom_naiss'] !== $p['nom']) $l[] = ['Nom de naissance', livre_e($p['nom_naiss'])];
-    $nais = trim(livre_date($p['naissance']) . ($p['lieu_naiss'] ? ' à ' . $p['lieu_naiss'] : ''));
-    if ($nais !== '') $l[] = [$f ? 'Née' : 'Né', livre_e($nais)];
-    $dec = trim(livre_date($p['deces']) . ($p['lieu_deces'] ? ' à ' . $p['lieu_deces'] : ''));
-    if ($dec !== '') $l[] = [$f ? 'Décédée' : 'Décédé', livre_e($dec)];
-    elseif (empty($p['vivant'])) $l[] = [$f ? 'Décédée' : 'Décédé', 'date inconnue'];
-    if ($p['profession']) $l[] = ['Profession', livre_e($p['profession'])];
+    if ($p['nom_naiss'] && $p['nom_naiss'] !== $p['nom']) $l[] = [livre_t('nom_naiss'), livre_e($p['nom_naiss'])];
+    $nais = livre_date_lieu($p['naissance'], $p['lieu_naiss']);
+    if ($nais !== '') $l[] = [livre_t($f ? 'nee' : 'ne'), livre_e($nais)];
+    $dec = livre_date_lieu($p['deces'], $p['lieu_deces']);
+    if ($dec !== '') $l[] = [livre_t($f ? 'decedee' : 'decede'), livre_e($dec)];
+    elseif (empty($p['vivant'])) $l[] = [livre_t($f ? 'decedee' : 'decede'), livre_e(livre_t('date_inconnue'))];
+    if ($p['profession']) $l[] = [livre_t('profession'), livre_e($p['profession'])];
     if ($parentsIds) {
         $parentsIds = $parNaissance($parentsIds);
         usort($parentsIds, fn($x, $y) => ($genreDe[$x] === 'male' ? 0 : 1) <=> ($genreDe[$y] === 'male' ? 0 : 1));
-        $l[] = ['Parents', implode('<br>', array_map($ref, $parentsIds))];
+        $l[] = [livre_t('parents'), implode('<br>', array_map($ref, $parentsIds))];
     }
     if ($conjointsL) {
         $jour = fn($d) => (bool)preg_match('/^\d{4}-\d{2}-\d{2}/', (string)$d);
@@ -117,35 +131,51 @@ function livre_fiche(array $p, int $numero, array $parentsIds, array $conjointsL
             $s = $ref($c['id']);
             $dl = $c['lien'];
             $det = [];
-            if ($dl['type'] === 'fiancailles') $det[] = 'fiançailles';
-            if ($dl['date_debut']) $det[] = ($jour($dl['date_debut']) ? 'depuis le ' : 'depuis ') . livre_date($dl['date_debut']);
-            if ($dl['date_fin'])   $det[] = ($jour($dl['date_fin']) ? 'jusqu’au ' : 'jusqu’en ') . livre_date($dl['date_fin']);
+            if ($dl['type'] === 'fiancailles') $det[] = livre_t('fiancailles');
+            if ($dl['date_debut']) $det[] = livre_t($jour($dl['date_debut']) ? 'depuis_le' : 'depuis', ['date' => livre_date($dl['date_debut'])]);
+            if ($dl['date_fin'])   $det[] = livre_t($jour($dl['date_fin']) ? 'jusquau' : 'jusquen', ['date' => livre_date($dl['date_fin'])]);
             if ($det) $s .= ' <span class="mut">— ' . livre_e(implode(', ', $det)) . '</span>';
             $cs[] = $s;
         }
-        $l[] = [count($cs) > 1 ? 'Conjoints' : 'Conjoint', implode('<br>', $cs)];
+        $l[] = [livre_t(count($cs) > 1 ? 'conjoints' : 'conjoint'), implode('<br>', $cs)];
     }
-    if ($enfantsIds) $l[] = ['Enfants', implode('<br>', array_map($ref, $parNaissance($enfantsIds)))];
+    if ($enfantsIds) $l[] = [livre_t('enfants'), implode('<br>', array_map($ref, $parNaissance($enfantsIds)))];
+    if ($demenagements) {
+        $l[] = [livre_t('demenagements'), implode('<br>', array_map(fn($d) =>
+            livre_e(($d['date_debut'] ? substr($d['date_debut'], 0, 4) : livre_t('date_inconnue')) . ' — ' . ($d['lieu'] ?: livre_t('lieu_inconnu'))),
+            $demenagements))];
+    }
 
     $photo = $p['chemin_thumb']
         ? '<img class="portrait" src="' . livre_e($imgBase . $p['chemin_thumb']) . '" alt="">'
         : '<div class="portrait vide">' . livre_e(mb_substr($p['prenom'], 0, 1) . mb_substr($p['nom'], 0, 1)) . '</div>';
     $rows = '';
     foreach ($l as [$k, $v]) $rows .= '<tr><th>' . $k . '</th><td>' . $v . '</td></tr>';
-    $bio = $p['biographie'] ? '<div class="bio">' . livre_texte($p['biographie']) . '</div>' : '';
 
     return '<section class="fiche" id="p' . (int)$p['id'] . '">' . $photo
-        . '<div class="corps"><h4><span class="n">' . $numero . '</span>' . livre_e($nomComplet($p)) . '</h4>'
-        . '<table>' . $rows . '</table></div>' . $bio . '</section>';
+        . '<div class="corps"><h4>' . livre_e($nomComplet($p)) . '</h4>'
+        . '<table>' . $rows . '</table></div></section>';
 }
 
-function build_livre_html(PDO $db, bool $autoPrint = true, string $imgBase = '../'): string {
+function build_livre_html(PDO $db, bool $autoPrint = true, string $imgBase = '../',
+                          string $lang = 'fr', bool $traduire = true, ?string $arbreId = null): string {
+    $lang = livre_lang($lang);
     $toutes = $db->query("
         SELECT p.*, ph.chemin_thumb
         FROM personnes p
         LEFT JOIN photos ph ON ph.id = p.photo_id
     ")->fetchAll();
     $liens = $db->query('SELECT * FROM liens')->fetchAll();
+
+    // Professions dans la langue du livre, comme la traduction automatique du site
+    if ($traduire) {
+        $trad = livre_traduire(array_column($toutes, 'profession'), $lang);
+        foreach ($toutes as &$p) {
+            $pr = trim((string)$p['profession']);
+            if ($pr !== '' && isset($trad[$pr])) $p['profession'] = $trad[$pr];
+        }
+        unset($p);
+    }
 
     $byId = [];
     foreach ($toutes as $p) $byId[(int)$p['id']] = $p;
@@ -185,12 +215,29 @@ function build_livre_html(PDO $db, bool $autoPrint = true, string $imgBase = '..
         }
     }
 
+    // Déménagements de chaque personne, par date
+    $dems = [];
+    $st = $db->query("
+        SELECT ep.personne_id, e.date_debut, e.lieu
+        FROM evenements e JOIN evenement_personnes ep ON ep.evenement_id = e.id
+        WHERE e.type = 'demenagement'
+        ORDER BY e.date_debut IS NULL, e.date_debut, e.id
+    ");
+    foreach ($st->fetchAll() as $d) $dems[(int)$d['personne_id']][] = $d;
+
     // ── Chapitres = arbres du site (même calcul qu'api/arbres.php) ──
     $arbres = livre_arbres($membresIds, $estMembre, $byId, $parents, $enfants, $conjoints, $liens);
 
+    // Arbre courant du site : le livre ne contient que lui
+    $courant = $arbreId ? array_values(array_filter($arbres, fn($a) => $a['id'] === $arbreId)) : [];
+    if ($courant) {
+        $arbres = $courant;
+        $membresIds = $courant[0]['membres'];
+    }
+
     // Arbre d'exemple : aucun de ses membres n'a de nom de famille (« Grand pa »,
     // « Mary »…). On l'écarte, avec ceux qui n'appartiennent à aucun autre arbre.
-    $exemple = fn(array $a) => !array_filter($a['membres'], fn($id) => trim((string)$byId[$id]['nom']) !== '');
+    $exemple = fn(array $a) => !$courant && !array_filter($a['membres'], fn($id) => trim((string)$byId[$id]['nom']) !== '');
     $gardes  = array_values(array_filter($arbres, fn($a) => !$exemple($a)));
     $dansGarde = [];
     foreach ($gardes as $a) foreach ($a['membres'] as $id) $dansGarde[$id] = true;
@@ -211,7 +258,7 @@ function build_livre_html(PDO $db, bool $autoPrint = true, string $imgBase = '..
     }
     $autres = array_values(array_filter($membresIds, fn($id) => !isset($chapitreDe[$id])));
     if ($autres) {
-        $arbres[] = ['titre' => 'Autres membres', 'sous' => '', 'directs' => $autres, 'membres' => $autres];
+        $arbres[] = ['titre' => livre_t('autres'), 'sous' => '', 'directs' => $autres, 'membres' => $autres];
         foreach ($autres as $id) $chapitreDe[$id] = count($arbres) - 1;
     }
 
@@ -240,7 +287,6 @@ function build_livre_html(PDO $db, bool $autoPrint = true, string $imgBase = '..
             $s .= ' <span class="mut">(' . livre_e(($p['naissance'] ? substr($p['naissance'], 0, 4) : '?')
                 . ($p['deces'] ? '–' . substr($p['deces'], 0, 4) : '')) . ')</span>';
         }
-        if (isset($num[$id])) $s .= ' <span class="num">→ n° ' . $num[$id] . '</span>';
         return $s;
     };
     $parNaissance = function (array $ids) use ($byId): array {
@@ -257,7 +303,7 @@ function build_livre_html(PDO $db, bool $autoPrint = true, string $imgBase = '..
         $fiches .= '<section class="chapitre"><div class="chap-tete">'
             . '<h2 class="chap">' . livre_e($arbre['titre']) . '</h2>'
             . ($arbre['sous'] ? '<div class="chap-sous">' . livre_e($arbre['sous']) . '</div>' : '')
-            . '<div class="chap-sous">' . count($arbre['membres']) . ' personnes</div></div>';
+            . '<div class="chap-sous">' . livre_e(livre_t('personnes', ['n' => count($arbre['membres'])])) . '</div></div>';
 
         // Générations relatives à l'arbre
         $gensArbre = array_values(array_unique(array_map(fn($id) => (int)$byId[$id]['generation'], $arbre['membres'])));
@@ -268,28 +314,32 @@ function build_livre_html(PDO $db, bool $autoPrint = true, string $imgBase = '..
             $p = $byId[$id];
             if ($genCourante !== (int)$p['generation']) {
                 $genCourante = (int)$p['generation'];
-                $fiches .= '<h3 class="gen">Génération ' . (array_search($genCourante, $gensArbre, true) + 1) . '</h3>';
+                $fiches .= '<h3 class="gen">' . livre_e(livre_t('generation', ['n' => array_search($genCourante, $gensArbre, true) + 1])) . '</h3>';
             }
-            $fiches .= livre_fiche($p, $num[$id], $parentsAff[$id] ?? [], $conjoints[$id] ?? [], $enfantsAff[$id] ?? [],
-                                   $ref, $parNaissance, $nomComplet, $imgBase, $genreDe);
+            $fiches .= livre_fiche($p, $parentsAff[$id] ?? [], $conjoints[$id] ?? [], $enfantsAff[$id] ?? [],
+                                   $ref, $parNaissance, $nomComplet, $imgBase, $genreDe, $dems[$id] ?? []);
         }
         if ($arbre['ailleurs']) {
-            $fiches .= '<div class="ailleurs"><b>Font aussi partie de cet arbre</b> (fiche dans un autre arbre) :<br>'
-                . implode(' · ', array_map($ref, $arbre['ailleurs'])) . '</div>';
+            $fiches .= '<div class="ailleurs"><b>' . livre_e(livre_t('aussi')) . '</b> (' . livre_e(livre_t('autre_arbre')) . ')' . (livre_lang() === 'fr' ? ' :' : ':') . '<br>'
+                . implode('<br>', array_map(fn($id) => $ref($id) . ' <span class="mut">— '
+                    . livre_e(livre_t('voir', ['titre' => $arbres[$chapitreDe[$id]]['titre']])) . '</span>', $arbre['ailleurs'])) . '</div>';
         }
         $fiches .= '</section>';
     }
 
     $date = livre_date(date('Y-m-d'));
+    $titre = livre_e(livre_t('titre'));
+    $aide  = livre_e(livre_t('aide'));
+    $dir   = empty(LIVRE_I18N[$lang]['rtl']) ? 'ltr' : 'rtl';
     $print = $autoPrint ? '<script>window.addEventListener("load",()=>setTimeout(()=>window.print(),300));</script>' : '';
 
     return <<<HTML
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{$lang}" dir="{$dir}">
 <head>
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
-<title>Livre de famille — {$date}</title>
+<title>{$titre} — {$date}</title>
 <style>
 @page { size: A4; margin: 16mm 15mm 18mm; }
 * { box-sizing: border-box; }
@@ -306,17 +356,14 @@ h2.chap { font-weight: normal; font-size: 24pt; margin: 4px 0; }
 .portrait { width: 24mm; height: 30mm; object-fit: cover; border-radius: 3px; border: 1px solid #ccc; }
 .portrait.vide { display: flex; align-items: center; justify-content: center; background: #f2f0ea; color: #999; font-size: 16pt; }
 h4 { margin: 0 0 4px; font-size: 13.5pt; font-weight: bold; }
-h4 .n { display: inline-block; min-width: 9mm; color: #8a6d3b; font-weight: normal; }
 table { border-collapse: collapse; }
-th { text-align: left; vertical-align: top; font-weight: normal; color: #666; padding: 1px 10px 1px 0; white-space: nowrap; font-size: 9.5pt; width: 31mm; }
+th { text-align: start; vertical-align: top; font-weight: normal; color: #666; padding-block: 1px; padding-inline: 0 10px; white-space: nowrap; font-size: 9.5pt; width: 31mm; }
 td { vertical-align: top; padding: 1px 0; }
-.bio { grid-column: 1 / -1; margin-top: 6px; font-size: 9.5pt; text-align: justify; color: #333; }
 .mut { color: #777; font-weight: normal; }
-.num { color: #8a6d3b; font-size: 9pt; white-space: nowrap; }
 </style>
 </head>
 <body>
-<div class="aide">Pour obtenir le PDF : dans la fenêtre d'impression, choisis « Enregistrer au format PDF » comme imprimante. Pense à cocher « Graphiques d'arrière-plan » et à décocher « En-têtes et pieds de page ».</div>
+<div class="aide">{$aide}</div>
 
 {$fiches}
 
