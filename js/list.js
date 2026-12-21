@@ -4,6 +4,7 @@
 let currentSort = 'date';
 let _horsArbrePeople = null;
 let _lbTaggedGallery = [], _lbTaggedMeta = [];
+let _lbPersonGallery = [], _lbPersonMeta = [];
 
 function _refreshActiveView() {
   const active = document.querySelector('.view.active')?.id?.replace('view-', '');
@@ -268,15 +269,17 @@ async function openPerson(id) {
   // Photos
   if((p.photos||[]).length){
     html+=`<div class="modal-section"><div class="sec-title">${T('sec_photos')}</div><div class="photos-strip">`;
-    _lbGallery = p.photos.map(ph=>imgUrl(ph.chemin));
-    _lbGalleryMeta = p.photos.map(ph=>({photoId:ph.id, source:'person', parentId:p.id, parentName:p.prenom+' '+fmtNom(p.nom)}));
+    _lbPersonGallery = p.photos.map(ph=>imgUrl(ph.chemin));
+    _lbPersonMeta = p.photos.map(ph=>({photoId:ph.id, source:'person', parentId:p.id, parentName:p.prenom+' '+fmtNom(p.nom)}));
+    _lbGallery = _lbPersonGallery;
+    _lbGalleryMeta = _lbPersonMeta;
     const _pEffId = p.photo_id || p.photos[0]?.id;
     p.photos.forEach((ph,i)=>{
       const isMain = ph.id == _pEffId;
       const mainBadge = isMain ? `<div style="position:absolute;bottom:3px;left:3px;background:var(--accent);color:#fff;font-size:.55rem;padding:2px 5px;border-radius:4px;letter-spacing:.03em;">${T('lbl_avatar')}</div>` : '';
       const setBtn = (!isMain && currentUser.role!=='lecteur') ? `<div onclick="event.stopPropagation();setAvatar(${id},${ph.id})" style="position:absolute;top:3px;right:3px;background:rgba(26,24,20,.55);color:#fff;font-size:.6rem;padding:2px 6px;border-radius:4px;cursor:pointer;" title="${T('title_set_avatar')}">★</div>` : '';
       const delBtn = currentUser.role!=='lecteur' ? `<div onclick="event.stopPropagation();deletePersonPhoto(${id},${ph.id})" style="position:absolute;bottom:3px;right:3px;background:rgba(180,40,40,.7);color:#fff;font-size:.6rem;padding:2px 6px;border-radius:4px;cursor:pointer;" title="${T('btn_delete_photo')}">🗑</div>` : '';
-      html+=`<div style="position:relative;display:inline-block;"><img class="photo-thumb" src="${imgUrl(ph.chemin_thumb||ph.chemin)}" onclick="openLightbox(${i})" title="${ph.legende||''}">${mainBadge}${setBtn}${delBtn}</div>`;
+      html+=`<div style="position:relative;display:inline-block;"><img class="photo-thumb" src="${imgUrl(ph.chemin_thumb||ph.chemin)}" onclick="openPersonPhotoByIndex(${i})" title="${ph.legende||''}">${mainBadge}${setBtn}${delBtn}</div>`;
     });
     html+=`</div></div>`;
   }
@@ -340,6 +343,12 @@ async function openPerson(id) {
   document.getElementById('modal-person-view-overlay').classList.add('open');
   _mv.scrollTop = 0;
   history.replaceState(null, '', '#person/' + id);
+}
+
+function openPersonPhotoByIndex(i) {
+  _lbGallery     = _lbPersonGallery;
+  _lbGalleryMeta = _lbPersonMeta;
+  openLightbox(i);
 }
 
 function openTaggedPhotoByIndex(i) {
