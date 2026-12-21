@@ -92,7 +92,7 @@ async function filterList() {
       const deces = p.deces ? ' – ' + fmtDate(p.deces) : '';
       const sub = naiss + deces;
       const av=p.chemin_thumb?`<div class="li-avatar ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt=""></div>`:`<div class="li-avatar ${p.genre}">${initials(p)}</div>`;
-      return `<div class="list-item" onclick="openPerson(${p.id})">${av}<div class="li-info"><div class="li-name">${fullName(p)}${p.nom_naiss?` <span style="color:var(--ink3);font-size:.8em;font-style:italic;">${T('nee_label')} ${p.nom_naiss}</span>`:''}</div><div class="li-sub">${sub}</div></div><span class="li-arrow">›</span></div>`;
+      return `<div class="list-item" onclick="openPerson(${p.id})">${av}<div class="li-info"><div class="li-name">${fullName(p)}${p.nom_naiss?` <span style="color:var(--ink3);font-size:.8em;font-style:italic;">${T('nee_label')} ${fmtNom(p.nom_naiss)}</span>`:''}</div><div class="li-sub">${sub}</div></div><span class="li-arrow">›</span></div>`;
     }).join('');
   }
 
@@ -120,7 +120,7 @@ async function openPerson(id) {
   let html=`<div class="modal-hd">`;
   if(av) html+=`<div class="modal-av ${p.genre}"><img src="${imgUrl(av.chemin)}" alt=""></div>`;
   else   html+=`<div class="modal-av ${p.genre}">${initials(p)}</div>`;
-  html+=`<div class="modal-ti"><div class="modal-name">${p.prenom} ${(p.nom||'').toUpperCase()}</div>${p.nom_naiss?`<div class="modal-maiden">${T('nee_label')} ${p.nom_naiss.toUpperCase()}</div>`:''}<div class="modal-gen">${genLabel(p.generation)}</div></div><button class="modal-close" onclick="closePersonModal()">✕</button></div>`;
+  html+=`<div class="modal-ti"><div class="modal-name">${p.prenom} ${fmtNom(p.nom)}</div>${p.nom_naiss?`<div class="modal-maiden">${T('nee_label')} ${fmtNom(p.nom_naiss)}</div>`:''}<div class="modal-gen">${genLabel(p.generation)}</div></div><button class="modal-close" onclick="closePersonModal()">✕</button></div>`;
   html+=`<div class="modal-bd">`;
 
   // Infos
@@ -187,7 +187,7 @@ async function openPerson(id) {
   const renderFL = (l) => {
     const isDirect = !l._computed && !!l.lien_id;
     const lid=Number(l.personne_a)===id?l.personne_b:l.personne_a;
-    const fav=l.chemin_thumb?`<div class="fl-av ${l.genre}"><img src="${imgUrl(l.chemin_thumb)}" alt=""></div>`:`<div class="fl-av ${l.genre}">${(l.prenom[0]||'')+(l.nom[0]||'')}</div>`;
+    const fav=l.chemin_thumb?`<div class="fl-av ${l.genre}"><img src="${imgUrl(l.chemin_thumb)}" alt=""></div>`:`<div class="fl-av ${l.genre}">${initials(l)}</div>`;
     // Ligne déduite (enfant du conjoint, conjoint d'un parent) : le crayon modifie le lien réel
     // du conjoint ou de l'autre parent, sans croix de suppression.
     const viaBtn = !isDirect && l._viaLid && currentUser.role!=='lecteur'
@@ -269,7 +269,7 @@ async function openPerson(id) {
   if((p.photos||[]).length){
     html+=`<div class="modal-section"><div class="sec-title">${T('sec_photos')}</div><div class="photos-strip">`;
     _lbGallery = p.photos.map(ph=>imgUrl(ph.chemin));
-    _lbGalleryMeta = p.photos.map(ph=>({photoId:ph.id, source:'person', parentId:p.id, parentName:p.prenom+' '+(p.nom||'')}));
+    _lbGalleryMeta = p.photos.map(ph=>({photoId:ph.id, source:'person', parentId:p.id, parentName:p.prenom+' '+fmtNom(p.nom)}));
     const _pEffId = p.photo_id || p.photos[0]?.id;
     p.photos.forEach((ph,i)=>{
       const isMain = ph.id == _pEffId;
@@ -660,7 +660,7 @@ function showLienForm(personId) {
     <div class="modal-bd">
       <div class="fg" style="margin-bottom:.5rem;">
         <label>${T('lbl_personne_concernee')}</label>
-        <div style="padding:8px 10px;background:var(--bg2);border-radius:7px;font-size:.88rem;font-weight:500;">${p.prenom} ${p.nom}</div>
+        <div style="padding:8px 10px;background:var(--bg2);border-radius:7px;font-size:.88rem;font-weight:500;">${fullName(p)}</div>
       </div>
       <div class="fg"><label>${T('form_lien_type')}</label>
         <select id="lf-type">

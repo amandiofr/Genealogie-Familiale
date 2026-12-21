@@ -386,7 +386,7 @@ function drawTree(allLiens) {
       ? `<div class="p-avatar ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt="" style="pointer-events:none"></div>`
       : `<div class="p-avatar ${p.genre}">${initials(p)}</div>`;
     const maidenLabel = p.genre==='female' ? T('nee_label') : T('ne_label');
-    const maiden = p.nom_naiss ? `<div class="p-maiden">${maidenLabel} ${p.nom_naiss}</div>` : '';
+    const maiden = p.nom_naiss ? `<div class="p-maiden">${maidenLabel} ${fmtNom(p.nom_naiss)}</div>` : '';
 
     const compactYear = yrD ? `${yr||'?'}–${yrD}` : (yr||'?');
     const cardInner = `${av}<div class="p-name" style="font-size:.6rem;">${p.prenom}</div><div class="p-year">${compactYear}</div>`;

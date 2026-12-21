@@ -133,12 +133,12 @@ async function loadCarte() {
       img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
       av.appendChild(img);
     } else {
-      av.textContent = (p.prenom[0]||'') + (p.nom[0]||'');
+      av.textContent = initials(p);
     }
     wrapper.appendChild(av);
     const marker = new AdvancedMarkerElement({
       map: null,
-      title: `${p.prenom} ${p.nom}`,
+      title: fullName(p),
       content: wrapper,
       zIndex: 0,
     });

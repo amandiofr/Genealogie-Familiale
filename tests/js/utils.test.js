@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { fmtDate, fullName, initials, encodeHTML, calcAge, isDeceased, sortByBirth } from '../../js/utils.js';
+import { fmtDate, fmtNom, fullName, initials, encodeHTML, calcAge, isDeceased, sortByBirth } from '../../js/utils.js';
 
 describe('fmtDate', () => {
   it('formate une date ISO complète en JJ/MM/AAAA', () => {
@@ -142,5 +142,35 @@ describe('sortByBirth', () => {
   });
   it('gère un tableau vide', () => {
     expect(sortByBirth([])).toEqual([]);
+  });
+});
+
+describe('fmtNom', () => {
+  it('met l\'initiale en majuscule et le reste en minuscules', () => {
+    expect(fmtNom('DUPONT')).toBe('Dupont');
+    expect(fmtNom('dupont')).toBe('Dupont');
+  });
+  it('gère plusieurs noms de famille', () => {
+    expect(fmtNom('LOPES FERREIRA')).toBe('Lopes Ferreira');
+    expect(fmtNom('lopes  da silva   ferreira')).toBe('Lopes da Silva Ferreira');
+  });
+  it('garde les particules en minuscules', () => {
+    expect(fmtNom('DOS SANTOS E SOUSA')).toBe('dos Santos e Sousa');
+    expect(fmtNom('Van Der Berg')).toBe('van der Berg');
+  });
+  it('gère traits d\'union et apostrophes', () => {
+    expect(fmtNom('lopes-ferreira')).toBe('Lopes-Ferreira');
+    expect(fmtNom("D'ALMEIDA")).toBe("d'Almeida");
+    expect(fmtNom("o'brien")).toBe("O'Brien");
+    expect(fmtNom('ÉMILE-LÉON')).toBe('Émile-Léon');
+  });
+  it('gère vide et null', () => {
+    expect(fmtNom('')).toBe('');
+    expect(fmtNom(null)).toBe('');
+    expect(fmtNom(undefined)).toBe('');
+  });
+  it('fullName et initials utilisent la mise en forme', () => {
+    expect(fullName({ prenom: 'Ana', nom: 'DA SILVA' })).toBe('Ana da Silva');
+    expect(initials({ prenom: 'Ana', nom: 'da silva' })).toBe('AD');
   });
 });

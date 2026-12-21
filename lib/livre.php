@@ -177,6 +177,13 @@ function build_livre_html(PDO $db, bool $autoPrint = true, string $imgBase = '..
         unset($p);
     }
 
+    // Noms de famille mis en forme une fois pour tout le livre (même règle que le site)
+    foreach ($toutes as &$p) {
+        $p['nom'] = nom_famille($p['nom']);
+        $p['nom_naiss'] = $p['nom_naiss'] ? nom_famille($p['nom_naiss']) : $p['nom_naiss'];
+    }
+    unset($p);
+
     $byId = [];
     foreach ($toutes as $p) $byId[(int)$p['id']] = $p;
 

@@ -122,7 +122,7 @@ try {
                 $lines = '';
                 foreach ($filtered as $p) {
                     $age = (int)date('Y') - (int)substr($p['naissance'], 0, 4);
-                    $lines .= "🎂 {$p['prenom']} {$p['nom']} — {$age} ans\n";
+                    $lines .= "🎂 {$p['prenom']} " . nom_famille($p['nom']) . " — {$age} ans\n";
                 }
                 $body = "🌿 Notre Famille — Anniversaires du jour\n\n{$lines}";
                 mail($r['email'], $bdSubject, chunk_split(base64_encode($body)), $bdHeaders);

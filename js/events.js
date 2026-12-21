@@ -49,7 +49,7 @@ async function openEvent(id){
   if((e.personnes||[]).length){
     html+=`<div class="modal-section"><div class="sec-title">${T('sec_participants')}</div>`;
     e.personnes.forEach(p=>{
-      const av=p.chemin_thumb?`<div class="fl-av ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt=""></div>`:`<div class="fl-av ${p.genre}">${(p.prenom[0]||'')+(p.nom[0]||'')}</div>`;
+      const av=p.chemin_thumb?`<div class="fl-av ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt=""></div>`:`<div class="fl-av ${p.genre}">${initials(p)}</div>`;
       html+=`<div class="family-link" onclick="openPerson(${p.id});closeOverlay('modal-person-view-overlay')">${av}<div><div class="fl-name">${p.prenom}</div>${p.role?`<div class="fl-role">${p.role}</div>`:''}</div></div>`;
     }); html+=`</div>`;
   }
@@ -219,7 +219,7 @@ async function openAnecdote(id){
   if((a.personnes||[]).length){
     html+=`<div class="modal-section"><div class="sec-title">${T('form_mentions')}</div>`;
     a.personnes.forEach(p=>{
-      const av=p.chemin_thumb?`<div class="fl-av ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt=""></div>`:`<div class="fl-av ${p.genre}">${(p.prenom[0]||'')+(p.nom[0]||'')}</div>`;
+      const av=p.chemin_thumb?`<div class="fl-av ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt=""></div>`:`<div class="fl-av ${p.genre}">${initials(p)}</div>`;
       html+=`<div class="family-link" onclick="openPerson(${p.id});closeOverlay('modal-person-view-overlay')">${av}<div class="fl-name">${p.prenom}</div></div>`;
     }); html+=`</div>`;
   }

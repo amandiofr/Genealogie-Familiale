@@ -408,7 +408,7 @@ async function loadQualityCheck() {
       if (!p.lieu_naiss || p.lieu_naiss.includes('?')) issues.push(T('admin_quality_lieu_naiss'));
       return `<div class="user-row" style="cursor:pointer;" onclick="showPersonForm(${p.id})">
         <div style="flex:1;">
-          <div style="font-size:.85rem;font-weight:500;">${p.prenom} ${p.nom||'?'}</div>
+          <div style="font-size:.85rem;font-weight:500;">${p.prenom} ${p.nom?fmtNom(p.nom):'?'}</div>
           <div style="font-size:.72rem;color:#b45309;">${issues.join(' · ')}</div>
         </div>
         <span style="font-size:.7rem;color:var(--ink3);">✏️</span>
@@ -433,7 +433,7 @@ async function loadQualityCheck() {
     // ── Membres isolés ──
     html += _section(T('admin_quality_isoles'), [...d.isoles].sort(_alphaFull), p =>
       `<div class="user-row" style="cursor:pointer;" onclick="openPerson(${p.id})">
-        <div style="flex:1;"><div style="font-size:.85rem;font-weight:500;">${p.prenom} ${p.nom||'?'}</div>
+        <div style="flex:1;"><div style="font-size:.85rem;font-weight:500;">${p.prenom} ${p.nom?fmtNom(p.nom):'?'}</div>
         <div style="font-size:.72rem;color:#b45309;">${T('admin_quality_no_links')}</div></div>
         <span style="font-size:.7rem;color:var(--ink3);">✏️</span></div>`);
 
@@ -441,7 +441,7 @@ async function loadQualityCheck() {
     const sansPhotoFilt = d.sans_photo.filter(_inTree).sort(_alphaFull);
     html += _section(T('admin_quality_sans_photo'), sansPhotoFilt, p =>
       `<div class="user-row" style="cursor:pointer;" onclick="openPerson(${p.id})">
-        <div style="flex:1;"><div style="font-size:.85rem;font-weight:500;">${p.prenom} ${p.nom||'?'}</div>
+        <div style="flex:1;"><div style="font-size:.85rem;font-weight:500;">${p.prenom} ${p.nom?fmtNom(p.nom):'?'}</div>
         <div style="font-size:.72rem;color:#b45309;">${T('admin_quality_no_photo')}</div></div>
         <span style="font-size:.7rem;color:var(--ink3);">✏️</span></div>`);
 
@@ -454,7 +454,7 @@ async function loadQualityCheck() {
         ? `<button class="btn-sm" style="font-size:.7rem;padding:2px 8px;white-space:nowrap;" onclick="event.stopPropagation();copyMarriageDate(${l.lien_id},${l.id_a},'${l.date_evt}')">📅 ${l.date_evt.substring(0,4)}</button>`
         : '';
       return `<div class="user-row" style="cursor:pointer;" onclick="openPerson(${l.id_a})">
-        <div style="flex:1;"><div style="font-size:.85rem;font-weight:500;">${l.prenom_a} ${l.nom_a||''} & ${l.prenom_b} ${l.nom_b||''}</div>
+        <div style="flex:1;"><div style="font-size:.85rem;font-weight:500;">${l.prenom_a} ${fmtNom(l.nom_a)} & ${l.prenom_b} ${fmtNom(l.nom_b)}</div>
         <div style="font-size:.72rem;color:#b45309;">${T('admin_quality_no_date')}</div></div>
         ${copyBtn}<span style="font-size:.7rem;color:var(--ink3);">✏️</span></div>`;
     });
@@ -462,10 +462,10 @@ async function loadQualityCheck() {
     // ── Incohérences de dates ──
     html += _section(T('admin_quality_incoherences'), [...d.incoherences].sort(_alphaFull), p => {
       const detail = p.parent_prenom
-        ? `${T('admin_quality_born_before_parent')} ${p.parent_prenom} ${p.parent_nom||''}`
+        ? `${T('admin_quality_born_before_parent')} ${p.parent_prenom} ${fmtNom(p.parent_nom)}`
         : T('admin_quality_death_before_birth');
       return `<div class="user-row" style="cursor:pointer;" onclick="openPerson(${p.id})">
-        <div style="flex:1;"><div style="font-size:.85rem;font-weight:500;">${p.prenom} ${p.nom||'?'}</div>
+        <div style="flex:1;"><div style="font-size:.85rem;font-weight:500;">${p.prenom} ${p.nom?fmtNom(p.nom):'?'}</div>
         <div style="font-size:.72rem;color:#b45309;">${detail}</div></div>
         <span style="font-size:.7rem;color:var(--ink3);">✏️</span></div>`;
     });
@@ -1180,7 +1180,7 @@ async function _lbShowPersonPicker(px, py, pw, ph, screenX, screenY) {
     data-id="${p.id}"
     onmouseenter="this.style.background='rgba(255,255,255,.12)'" onmouseleave="this.style.background=''"
     style="font-size:14px;line-height:20px;padding:6px 8px;border-radius:4px;cursor:pointer;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;box-sizing:border-box;"
-    >${encodeHTML(p.prenom+' '+p.nom)}</div>`).join('') || `<div style="font-size:.8rem;color:rgba(255,255,255,.4);padding:.5rem 0;text-align:center;">—</div>`;
+    >${encodeHTML(fullName(p))}</div>`).join('') || `<div style="font-size:.8rem;color:rgba(255,255,255,.4);padding:.5rem 0;text-align:center;">—</div>`;
   list.querySelectorAll('.lb-picker-item').forEach(el => {
     el.addEventListener('pointerdown', e => {
       e.preventDefault();
@@ -1271,7 +1271,7 @@ async function _lbSaveTag(personId, px, py, pw, ph, personHint = null) {
     });
     _lbTags.push({ ...r, prenom: person?.prenom||'', nom: person?.nom||'' });
     _lbRenderTags();
-    toast(`${person?.prenom||''} ${person?.nom||''} ${T('lb_tag_identified')}`);
+    toast(`${person?.prenom||''} ${fmtNom(person?.nom)} ${T('lb_tag_identified')}`);
   } catch(e) { toast(e.message, 'error'); }
 }
 

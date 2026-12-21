@@ -17,6 +17,23 @@ function pdo(): PDO {
     return $pdo;
 }
 
+// ── Nom de famille affiché ────────────────────────────────────
+// Toujours la même forme : initiale en majuscule pour chaque nom
+// (« lopes da SILVA-ferreira » → « Lopes da Silva-Ferreira »), particules en minuscules.
+// Même règle que fmtNom() dans js/init.js et js/utils.js.
+function nom_famille(?string $s): string {
+    $s = trim(preg_replace('/\s+/u', ' ', (string)$s));
+    if ($s === '') return '';
+    static $particules = ['de','da','do','das','dos','e','d','di','du','des','del','della','van','von','der','den','y'];
+    $cap = fn(string $x) => preg_replace_callback("/(^|[-'’])(\\p{L})/u", fn($m) => $m[1] . mb_strtoupper($m[2]), $x);
+    $mots = array_map(function ($w) use ($particules, $cap) {
+        if (in_array($w, $particules, true)) return $w;
+        if (preg_match("/^(d['’])(.+)$/u", $w, $m)) return $m[1] . $cap($m[2]);
+        return $cap($w);
+    }, explode(' ', mb_strtolower($s)));
+    return implode(' ', $mots);
+}
+
 // ── Réponses JSON ─────────────────────────────────────────────
 function json_out(mixed $data, int $code = 200): void {
     http_response_code($code);

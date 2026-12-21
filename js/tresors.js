@@ -38,7 +38,7 @@ async function openTresor(id){
   if((t.personnes||[]).length){
     html+=`<div class="modal-section"><div class="sec-title">${T('form_mentions')}</div>`;
     t.personnes.forEach(p=>{
-      const av=p.chemin_thumb?`<div class="fl-av ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt=""></div>`:`<div class="fl-av ${p.genre}">${(p.prenom[0]||'')+(p.nom[0]||'')}</div>`;
+      const av=p.chemin_thumb?`<div class="fl-av ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt=""></div>`:`<div class="fl-av ${p.genre}">${initials(p)}</div>`;
       html+=`<div class="family-link" onclick="openPerson(${p.id});closeOverlay('modal-person-view-overlay')">${av}<div class="fl-name">${p.prenom}</div></div>`;
     }); html+=`</div>`;
   }

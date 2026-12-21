@@ -39,8 +39,8 @@ if ($method === 'POST') {
         $db->prepare("INSERT INTO photo_tags (photo_source, photo_id, personne_id, x, y, w, h) VALUES (?,?,?,?,?,?,?)")
            ->execute([$source, $photoId, $personneId, $x, $y, $w, $h]);
         $tagId = (int)$db->lastInsertId();
-        $pn = $db->prepare('SELECT CONCAT(prenom, " ", COALESCE(nom,"")) FROM personnes WHERE id=?');
-        $pn->execute([$personneId]); $pn = trim($pn->fetchColumn() ?: '');
+        $pn = $db->prepare('SELECT prenom, nom FROM personnes WHERE id=?');
+        $pn->execute([$personneId]); $pn = $pn->fetch(); $pn = $pn ? trim($pn['prenom'] . ' ' . nom_famille($pn['nom'])) : '';
         log_modification('personne', 'modification', $pn . ' identifié(e) sur une photo', $user['nom'], $personneId);
         json_out(['id' => $tagId, 'photo_source' => $source, 'photo_id' => $photoId,
                   'personne_id' => $personneId, 'x' => $x, 'y' => $y, 'w' => $w, 'h' => $h]);

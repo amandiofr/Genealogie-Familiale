@@ -108,7 +108,8 @@ if ($method === 'GET' && $id) {
                    CONCAT(au.marque, IFNULL(CONCAT(' ', NULLIF(au.modele, '')), '')),
                    tr.titre,
                    rc.titre
-               ) AS parent_name
+               ) AS parent_name,
+               pr.prenom AS pr_prenom, pr.nom AS pr_nom
         FROM photo_tags pt
         LEFT JOIN photos             ph_p  ON pt.photo_source='person'    AND ph_p.id  = pt.photo_id
         LEFT JOIN evenement_photos   ph_e  ON pt.photo_source='evenement' AND ph_e.id  = pt.photo_id
@@ -126,7 +127,12 @@ if ($method === 'GET' && $id) {
           AND NOT (pt.photo_source = 'person' AND ph_p.personne_id = ?)
         ORDER BY COALESCE(ev.date_debut, an.date_anec, tr.date_tresor, rc.date_recette, CAST(au.annee AS CHAR)) DESC
     ");
-    $tagged->execute([$id, $id]); $p['photos_taggees'] = $tagged->fetchAll();
+    $tagged->execute([$id, $id]);
+    $p['photos_taggees'] = array_map(function ($r) {
+        if ($r['source'] === 'person' && $r['pr_prenom'] !== null) $r['parent_name'] = trim($r['pr_prenom'] . ' ' . nom_famille($r['pr_nom']));
+        unset($r['pr_prenom'], $r['pr_nom']);
+        return $r;
+    }, $tagged->fetchAll());
 
     json_out($p);
 }
@@ -158,7 +164,7 @@ if ($method === 'POST' && !$id) {
         $horsArbre,
     ]);
     $newId = $db->lastInsertId();
-    log_modification('personne', 'ajout', "{$b['prenom']} {$b['nom']}", $user['nom'], $newId);
+    log_modification('personne', 'ajout', "{$b['prenom']} " . nom_famille($b['nom']), $user['nom'], $newId);
     if ($user['role'] !== 'admin' && !$horsArbre) {
         $db->prepare('INSERT IGNORE INTO arbre_utilisateurs (arbre_id, utilisateur_id) VALUES (?,?)')
            ->execute(['p_' . $newId, $user['id']]);
@@ -189,7 +195,7 @@ if ($method === 'PUT' && $id && !$sub) {
         $b['biographie'] ?: null,
         $id,
     ]);
-    log_modification('personne', 'modification', "{$b['prenom']} {$b['nom']}", $user['nom'], $id);
+    log_modification('personne', 'modification', "{$b['prenom']} " . nom_famille($b['nom']), $user['nom'], $id);
     json_out(['ok' => true]);
 }
 
@@ -212,7 +218,7 @@ if ($method === 'DELETE' && $id && !$sub) {
     $p = $db->prepare('SELECT prenom, nom FROM personnes WHERE id=?');
     $p->execute([$id]); $p = $p->fetch();
     $db->prepare('DELETE FROM personnes WHERE id=?')->execute([$id]);
-    if ($p) log_modification('personne', 'suppression', "{$p['prenom']} {$p['nom']}", $user['nom'], $id);
+    if ($p) log_modification('personne', 'suppression', "{$p['prenom']} " . nom_famille($p['nom']), $user['nom'], $id);
     json_out(['ok' => true]);
 }
 
@@ -255,7 +261,7 @@ if ($sub === 'photos') {
     if ($method === 'POST') {
         if (empty($_FILES['photo'])) json_error('Aucun fichier');
         $result = save_photo($_FILES['photo'], $id);
-        $pn = $db->prepare('SELECT CONCAT(prenom, " ", COALESCE(nom,"")) FROM personnes WHERE id=?'); $pn->execute([$id]); $pn = trim($pn->fetchColumn() ?: '');
+        $pn = $db->prepare('SELECT prenom, nom FROM personnes WHERE id=?'); $pn->execute([$id]); $pn = $pn->fetch(); $pn = $pn ? trim($pn['prenom'] . ' ' . nom_famille($pn['nom'])) : '';
         log_modification('personne', 'ajout', 'Photo : ' . $pn, $user['nom'], $id);
         json_out($result);
     }

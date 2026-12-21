@@ -14,7 +14,7 @@ async function loadAutos() {
     const ownerAv = a.owner_thumb
       ? `<div class="fl-av ${a.owner_genre||'male'}" style="width:38px;height:38px;flex-shrink:0;"><img src="${imgUrl(a.owner_thumb)}" alt=""></div>`
       : a.owner_prenom
-        ? `<div class="fl-av ${a.owner_genre||'male'}" style="width:38px;height:38px;font-size:.75rem;flex-shrink:0;">${(a.owner_prenom[0]||'')+(a.owner_nom[0]||'')}</div>`
+        ? `<div class="fl-av ${a.owner_genre||'male'}" style="width:38px;height:38px;font-size:.75rem;flex-shrink:0;">${initials({prenom:a.owner_prenom, nom:a.owner_nom})}</div>`
         : '';
     const carImg = a.thumb
       ? `<img src="${imgUrl(a.thumb)}" style="width:80px;height:80px;object-fit:cover;border-radius:7px;flex-shrink:0;" alt="">`
@@ -41,7 +41,7 @@ async function openAuto(id) {
   const ownerAv = a.owner_thumb
     ? `<div class="fl-av ${a.owner_genre||'male'}" style="width:44px;height:44px;flex-shrink:0;"><img src="${imgUrl(a.owner_thumb)}" alt=""></div>`
     : a.owner_prenom
-      ? `<div class="fl-av ${a.owner_genre||'male'}" style="width:44px;height:44px;font-size:.85rem;flex-shrink:0;">${(a.owner_prenom[0]||'')+(a.owner_nom[0]||'')}</div>`
+      ? `<div class="fl-av ${a.owner_genre||'male'}" style="width:44px;height:44px;font-size:.85rem;flex-shrink:0;">${initials({prenom:a.owner_prenom, nom:a.owner_nom})}</div>`
       : `<div style="font-size:1.8rem;line-height:1;">🚗</div>`;
   const subtitle = [a.annee, a.couleur, a.owner_prenom].filter(Boolean).join(' · ');
   let html = `<div class="modal-hd" style="padding:1.2rem 1.4rem .8rem;">

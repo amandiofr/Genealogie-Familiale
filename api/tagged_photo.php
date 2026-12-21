@@ -34,7 +34,7 @@ $st2->execute([$parentId]);
 
 // 3. Fetch parent entity name
 $nameSql = [
-    'person'    => "SELECT CONCAT(prenom, ' ', nom) FROM personnes WHERE id = ?",
+    'person'    => "SELECT prenom, nom FROM personnes WHERE id = ?",
     'evenement' => "SELECT titre FROM evenements WHERE id = ?",
     'anecdote'  => "SELECT titre FROM anecdotes WHERE id = ?",
     'auto'      => "SELECT CONCAT(marque, IFNULL(CONCAT(' ', NULLIF(modele, '')), '')) FROM autos WHERE id = ?",
@@ -45,6 +45,11 @@ $parentName = '';
 if (isset($nameSql[$source])) {
     $ns = $db->prepare($nameSql[$source]);
     $ns->execute([$parentId]);
-    $parentName = $ns->fetchColumn() ?: '';
+    if ($source === 'person') {
+        $pr = $ns->fetch();
+        $parentName = $pr ? trim($pr['prenom'] . ' ' . nom_famille($pr['nom'])) : '';
+    } else {
+        $parentName = $ns->fetchColumn() ?: '';
+    }
 }
 json_out(['photos' => $st2->fetchAll(), 'parent_id' => $parentId, 'parent_name' => $parentName, 'source' => $source]);
