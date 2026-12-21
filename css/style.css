@@ -53,7 +53,10 @@ nav button.active{background:var(--ink);color:var(--bg);}
 
 /* ── ARBRE ──────────────────────────────────────────────── */
 /* ── ARBRE SVG ───────────────────────────────────────────── */
-#view-tree{height:calc(100vh - 56px);height:calc(100dvh - 56px);overflow:hidden;}
+#view-tree{height:calc(100vh - var(--header-h,56px));height:calc(100dvh - var(--header-h,56px));min-height:0;overflow:hidden;}
+/* Téléphone : l'arbre fait tout l'écran, un glissement vers le haut fait d'abord remonter toute la page (l'en-tête disparaît) */
+@media (pointer:coarse){#view-tree{height:100vh;height:100dvh;}}
+#view-tree .tree-wrap.lock-y{overflow-y:hidden;}
 #view-tree.active{display:flex;flex-direction:column;}
 #view-tree .tree-wrap{overflow:auto;flex:1;min-height:0;cursor:grab;user-select:none;padding-bottom:env(safe-area-inset-bottom,0px);}
 #view-tree .tree-wrap:active{cursor:grabbing;}

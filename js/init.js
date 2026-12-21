@@ -418,3 +418,28 @@ function avatarHTML(p, cls='p-avatar') {
   return `<div class="${cls} ${p.genre}">${initials(p)}</div>`;
 }
 
+
+// Hauteur réelle de l'en-tête (il passe sur plusieurs lignes sur téléphone) : sur PC, la vue arbre
+// s'en sert pour remplir exactement l'écran. Sur téléphone, l'arbre fait tout l'écran : tant que la
+// page n'est pas remontée (en-tête visible), l'arbre ne défile pas verticalement, pour qu'un seul
+// glissement vers le haut fasse remonter toute la page ; le défilement latéral reste à l'arbre.
+(function trackHeaderHeight() {
+  const header = document.querySelector('header');
+  if (!header) return;
+  const apply = () => document.documentElement.style.setProperty('--header-h', header.offsetHeight + 'px');
+  apply();
+  if (window.ResizeObserver) new ResizeObserver(apply).observe(header);
+  else window.addEventListener('resize', apply);
+
+  const wrap = document.querySelector('#view-tree .tree-wrap');
+  if (!wrap) return;
+  const lockTree = () => {
+    const se = document.scrollingElement;
+    wrap.classList.toggle('lock-y', se.scrollTop < se.scrollHeight - window.innerHeight - 1);
+  };
+  window.addEventListener('scroll', lockTree, { passive: true });
+  window.addEventListener('resize', lockTree);
+  // changement de vue ou d'arbre : la hauteur de la page change sans forcément faire défiler
+  if (window.ResizeObserver) new ResizeObserver(lockTree).observe(document.body);
+  lockTree();
+})();
