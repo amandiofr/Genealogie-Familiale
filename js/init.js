@@ -262,6 +262,8 @@ const _validViews = ['tree','list','events','anecdotes','tresors','recettes','au
 
 async function _handleHash(hash) {
   if (!hash) return;
+  // Vieux Safari : pas de menu Carte (voir index.php), un lien #carte reste sur la vue en cours
+  if (hash === 'carte' && !document.querySelector('nav button[data-view="carte"]')) return;
   const membersMatch = hash.match(/^list\?(.*)$/);
   if (membersMatch) {
     const params = new URLSearchParams(membersMatch[1]);

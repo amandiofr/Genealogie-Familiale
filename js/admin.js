@@ -1056,7 +1056,7 @@ function _lbInitDrawing(overlay) {
     if (!c) {
       c = document.createElement('div');
       c.id = 'lb-draw-container';
-      c.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:350;';
+      c.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:350;';
       document.body.appendChild(c);
     }
     return c;
@@ -1456,7 +1456,7 @@ function devDemoError() {
 }
 
 init().catch(err => {
-  document.body.innerHTML = '<div style="padding:2rem;font-family:monospace;color:red;background:#fff;position:fixed;inset:0;overflow:auto;z-index:9999;">'
+  document.body.innerHTML = '<div style="padding:2rem;font-family:monospace;color:red;background:#fff;position:fixed;top:0;right:0;bottom:0;left:0;overflow:auto;z-index:9999;">'
     + '<h2>Erreur au démarrage</h2><pre>' + err.stack + '</pre></div>';
   console.error('init() failed:', err);
 });

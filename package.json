@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "vitest --config tests/vitest.config.js",
-    "test:run": "vitest run --config tests/vitest.config.js"
+    "test:run": "vitest run --config tests/vitest.config.js",
+    "legacy": "node tools/legacy.js"
   },
   "type": "module",
   "repository": {

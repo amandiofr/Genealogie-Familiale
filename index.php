@@ -1,5 +1,11 @@
 <?php
 $v = fn($f) => filemtime(__DIR__ . '/' . $f);
+// Vieux Safari (avant la version 14, ex. iPad Air 1 en iOS 12) : scripts convertis de js/legacy/ (npm run legacy).
+// Les navigateurs Chrome et WebView Android annoncent aussi « Version/4.0 » : à écarter.
+$ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
+$vieuxSafari = !str_contains($ua, 'Chrome/') && !str_contains($ua, 'Android')
+    && ((preg_match('~(?:iPhone|iPad|iPod).* OS (\d+)_~', $ua, $m) || preg_match('~Version/(\d+).* Safari/~', $ua, $m)) && (int)$m[1] < 14);
+$js = $vieuxSafari ? 'js/legacy' : 'js';
 ?><!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -24,7 +30,9 @@ $v = fn($f) => filemtime(__DIR__ . '/' . $f);
       <button data-view="list">Personnes</button>
       <button data-view="events">Événements</button>
       <button data-view="news">News</button>
+<?php if (!$vieuxSafari): /* Google Maps ne marche plus sur ces navigateurs */ ?>
       <button data-view="carte">Carte</button>
+<?php endif ?>
       <div class="admin-nav-wrap" id="nav-plus-wrap">
         <button id="nav-plus"><span id="nav-plus-text">Plus</span> <span style="font-size:.65em;opacity:.7;">▾</span></button>
         <div class="admin-dropdown" id="plus-dropdown">
@@ -476,19 +484,19 @@ $v = fn($f) => filemtime(__DIR__ . '/' . $f);
 
 <div class="toast" id="toast"></div>
 
-<script src="js/i18n.js?v=<?= $v('js/i18n.js') ?>"></script>
-<script src="js/translate.js?v=<?= $v('js/translate.js') ?>"></script>
-<script src="js/init.js?v=<?= $v('js/init.js') ?>"></script>
-<script src="js/arbre.js?v=<?= $v('js/arbre.js') ?>"></script>
-<script src="js/list.js?v=<?= $v('js/list.js') ?>"></script>
-<script src="js/reactions.js?v=<?= $v('js/reactions.js') ?>"></script>
-<script src="js/events.js?v=<?= $v('js/events.js') ?>"></script>
-<script src="js/timeline.js?v=<?= $v('js/timeline.js') ?>"></script>
-<script src="js/autos.js?v=<?= $v('js/autos.js') ?>"></script>
-<script src="js/tresors.js?v=<?= $v('js/tresors.js') ?>"></script>
-<script src="js/recettes.js?v=<?= $v('js/recettes.js') ?>"></script>
-<script src="js/carte.js?v=<?= $v('js/carte.js') ?>"></script>
-<script src="js/admin.js?v=<?= $v('js/admin.js') ?>"></script>
-<script src="js/news.js?v=<?= $v('js/news.js') ?>"></script>
+<script src="<?= $js ?>/i18n.js?v=<?= $v("$js/i18n.js") ?>"></script>
+<script src="<?= $js ?>/translate.js?v=<?= $v("$js/translate.js") ?>"></script>
+<script src="<?= $js ?>/init.js?v=<?= $v("$js/init.js") ?>"></script>
+<script src="<?= $js ?>/arbre.js?v=<?= $v("$js/arbre.js") ?>"></script>
+<script src="<?= $js ?>/list.js?v=<?= $v("$js/list.js") ?>"></script>
+<script src="<?= $js ?>/reactions.js?v=<?= $v("$js/reactions.js") ?>"></script>
+<script src="<?= $js ?>/events.js?v=<?= $v("$js/events.js") ?>"></script>
+<script src="<?= $js ?>/timeline.js?v=<?= $v("$js/timeline.js") ?>"></script>
+<script src="<?= $js ?>/autos.js?v=<?= $v("$js/autos.js") ?>"></script>
+<script src="<?= $js ?>/tresors.js?v=<?= $v("$js/tresors.js") ?>"></script>
+<script src="<?= $js ?>/recettes.js?v=<?= $v("$js/recettes.js") ?>"></script>
+<script src="<?= $js ?>/carte.js?v=<?= $v("$js/carte.js") ?>"></script>
+<script src="<?= $js ?>/admin.js?v=<?= $v("$js/admin.js") ?>"></script>
+<script src="<?= $js ?>/news.js?v=<?= $v("$js/news.js") ?>"></script>
 </body>
 </html>
