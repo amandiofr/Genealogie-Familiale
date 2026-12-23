@@ -121,9 +121,13 @@ if ($method === 'PUT' && $id && !$sub) {
        ->execute([$b['titre'],$b['type'],$b['date_debut']?:null,$b['date_fin']?:null,$b['lieu']?:null,$b['description']?:null,$id]);
 
     if (isset($b['personnes'])) {
+        // Les formulaires n'envoient pas les rôles : garder ceux des participants conservés
+        $st = $db->prepare('SELECT personne_id, role FROM evenement_personnes WHERE evenement_id=?');
+        $st->execute([$id]);
+        $roles = $st->fetchAll(PDO::FETCH_KEY_PAIR);
         $db->prepare('DELETE FROM evenement_personnes WHERE evenement_id=?')->execute([$id]);
         $ins = $db->prepare('INSERT IGNORE INTO evenement_personnes (evenement_id,personne_id,role) VALUES (?,?,?)');
-        foreach ($b['personnes'] as $p) $ins->execute([$id, $p['id'], $p['role'] ?? null]);
+        foreach ($b['personnes'] as $p) $ins->execute([$id, $p['id'], $p['role'] ?? $roles[(int)$p['id']] ?? null]);
     }
     if (($b['type'] ?? '') === 'demenagement') {
         if (!empty($b['personnes'])) {

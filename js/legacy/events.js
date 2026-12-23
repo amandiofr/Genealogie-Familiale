@@ -101,10 +101,12 @@ async function showEventForm(id) {
 	if (id) {
 		try {
 			e = await api("GET", `api/evenements.php?id=${id}`);
-		} catch {}
+		} catch (err) {
+			toast(err.message, "error");
+			return;
+		}
 	}
-	const participantIds = new Set(((e === null || e === void 0 ? void 0 : e.personnes) || []).map((p) => String(p.id)));
-	const peopleOptions = people.filter((p) => inCurrentTree(p.id)).map((p) => `<option value="${p.id}"${participantIds.has(String(p.id)) ? " selected" : ""}>${p.prenom}</option>`).join("");
+	const peopleOptions = personOptions(people.filter((p) => inCurrentTree(p.id)), e === null || e === void 0 ? void 0 : e.personnes);
 	document.getElementById("modal-form-event").innerHTML = `
     <div class="modal-hd" style="padding:1.2rem 1.4rem .8rem;">
       <div style="flex:1;font-family:'Cormorant Garamond',serif;font-size:1.25rem;font-weight:500;">${id ? T("form_title_edit") : T("form_title_new_event")}</div>
@@ -186,10 +188,7 @@ async function uploadEventPhotos(eventId) {
 }
 async function saveEvent(id) {
 	const sel = document.getElementById("fe-personnes");
-	const personnes = Array.from(sel.selectedOptions).map((o) => ({
-		id: o.value,
-		role: ""
-	}));
+	const personnes = Array.from(sel.selectedOptions).map((o) => ({ id: o.value }));
 	const body = {
 		titre: document.getElementById("fe-titre").value.trim(),
 		type: document.getElementById("fe-type").value,
@@ -311,10 +310,12 @@ async function showAnecdoteForm(id) {
 	if (id) {
 		try {
 			a = await api("GET", `api/anecdotes.php?id=${id}`);
-		} catch {}
+		} catch (err) {
+			toast(err.message, "error");
+			return;
+		}
 	}
-	const mentionIds = new Set(((a === null || a === void 0 ? void 0 : a.personnes) || []).map((p) => String(p.id)));
-	const peopleOptions = people.map((p) => `<option value="${p.id}"${mentionIds.has(String(p.id)) ? " selected" : ""}>${p.prenom}</option>`).join("");
+	const peopleOptions = personOptions(people, a === null || a === void 0 ? void 0 : a.personnes);
 	document.getElementById("modal-form-anecdote").innerHTML = `
     <div class="modal-hd" style="padding:1.2rem 1.4rem .8rem;">
       <div style="flex:1;font-family:'Cormorant Garamond',serif;font-size:1.25rem;font-weight:500;">${id ? T("form_title_edit") : T("form_title_new_anec")}</div>

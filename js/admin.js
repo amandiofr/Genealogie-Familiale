@@ -171,14 +171,14 @@ async function deleteNotifEmail(id) {
 //  IMPORT
 // ══════════════════════════════════════════════════════════════
 async function importFile(type){
-  const input=document.getElementById(`import-${type}-file`);
+  const input=document.getElementById(type==='gedcom'?'import-ged-file':`import-${type}-file`);
   if(!input?.files?.length){toast(T('error_select_file'),'error');return;}
   const fd=new FormData(); fd.append('file',input.files[0]);
   try{
     const r=await fetch(`api/export.php?action=import-${type}`,{method:'POST',body:fd});
     const d=await r.json();
     if(!r.ok) throw new Error(d.error);
-    await loadPeople(); renderTree();
+    await loadPeople(); await loadArbres(); renderTree();
     toast(d.message);
   }catch(e){toast(e.message,'error');}
 }

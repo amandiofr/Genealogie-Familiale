@@ -215,6 +215,7 @@ public_html/
 │   ├── tresors.js
 │   └── utils.js
 ├── lib/
+│   ├── gedcom.php       ← export et import GEDCOM (requis par api/export.php)
 │   └── helpers.php      ← requis par toutes les API, ne pas oublier
 ├── uploads/
 │   ├── thumbs/          ← créer ce dossier vide

@@ -90,10 +90,12 @@ async function showTresorForm(id) {
 	if (id) {
 		try {
 			t = await api("GET", `api/tresors.php?id=${id}`);
-		} catch {}
+		} catch (err) {
+			toast(err.message, "error");
+			return;
+		}
 	}
-	const mentionIds = new Set(((t === null || t === void 0 ? void 0 : t.personnes) || []).map((p) => String(p.id)));
-	const peopleOptions = people.map((p) => `<option value="${p.id}"${mentionIds.has(String(p.id)) ? " selected" : ""}>${p.prenom}</option>`).join("");
+	const peopleOptions = personOptions(people, t === null || t === void 0 ? void 0 : t.personnes);
 	document.getElementById("modal-form-tresor").innerHTML = `
     <div class="modal-hd" style="padding:1.2rem 1.4rem .8rem;">
       <div style="flex:1;font-family:'Cormorant Garamond',serif;font-size:1.25rem;font-weight:500;">${id ? T("form_title_edit") : T("form_title_new_tresor")}</div>

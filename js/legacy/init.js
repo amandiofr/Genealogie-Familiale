@@ -16,6 +16,14 @@ let _subtreeRootId = null;
 function inCurrentTree(personId) {
 	return !_currentMembers || _currentMembers.has(Number(personId));
 }
+// Options d'une liste de personnes à choix multiple. Les personnes déjà choisies mais absentes
+// des candidats (autre arbre, hors arbre) y figurent aussi : l'enregistrement remplace toute la liste.
+function personOptions(candidats, choisis) {
+	const deja = new Set((choisis || []).map((p) => Number(p.id)));
+	const vus = new Set(candidats.map((p) => Number(p.id)));
+	const option = (p, texte) => `<option value="${p.id}"${deja.has(Number(p.id)) ? " selected" : ""}>${encodeHTML(texte)}</option>`;
+	return candidats.map((p) => option(p, p.prenom)).join("") + (choisis || []).filter((p) => !vus.has(Number(p.id))).map((p) => option(p, `${p.prenom} ${fmtNom(p.nom)}`)).join("");
+}
 let _directMembersSet = null;
 function inCurrentTreeDirect(personId) {
 	if (!_currentArbreId || !_arbres.length) return true;

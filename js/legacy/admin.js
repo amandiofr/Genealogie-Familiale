@@ -202,7 +202,7 @@ async function deleteNotifEmail(id) {
 // ══════════════════════════════════════════════════════════════
 async function importFile(type) {
 	var _input$files;
-	const input = document.getElementById(`import-${type}-file`);
+	const input = document.getElementById(type === "gedcom" ? "import-ged-file" : `import-${type}-file`);
 	if (!(input === null || input === void 0 || (_input$files = input.files) === null || _input$files === void 0 ? void 0 : _input$files.length)) {
 		toast(T("error_select_file"), "error");
 		return;
@@ -217,6 +217,7 @@ async function importFile(type) {
 		const d = await r.json();
 		if (!r.ok) throw new Error(d.error);
 		await loadPeople();
+		await loadArbres();
 		renderTree();
 		toast(d.message);
 	} catch (e) {

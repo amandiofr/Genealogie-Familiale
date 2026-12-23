@@ -87,10 +87,9 @@ async function openEvent(id){
 async function showEventForm(id){
   // Charger les données existantes si modification
   let e = null;
-  if (id) { try { e = await api('GET', `api/evenements.php?id=${id}`); } catch {} }
+  if (id) { try { e = await api('GET', `api/evenements.php?id=${id}`); } catch(err) { toast(err.message, 'error'); return; } }
 
-  const participantIds = new Set((e?.personnes||[]).map(p=>String(p.id)));
-  const peopleOptions = people.filter(p=>inCurrentTree(p.id)).map(p=>`<option value="${p.id}"${participantIds.has(String(p.id))?' selected':''}>${p.prenom}</option>`).join('');
+  const peopleOptions = personOptions(people.filter(p=>inCurrentTree(p.id)), e?.personnes);
 
   document.getElementById('modal-form-event').innerHTML=`
     <div class="modal-hd" style="padding:1.2rem 1.4rem .8rem;">
@@ -166,7 +165,7 @@ async function uploadEventPhotos(eventId) {
 
 async function saveEvent(id){
   const sel=document.getElementById('fe-personnes');
-  const personnes=Array.from(sel.selectedOptions).map(o=>({id:o.value,role:''}));
+  const personnes=Array.from(sel.selectedOptions).map(o=>({id:o.value}));
   const body={titre:document.getElementById('fe-titre').value.trim(),type:document.getElementById('fe-type').value,date_debut:document.getElementById('fe-date-debut').value||null,date_fin:document.getElementById('fe-date-fin').value||null,lieu:document.getElementById('fe-lieu').value.trim()||null,description:document.getElementById('fe-desc').value.trim()||null,personnes};
   if(!body.titre){toast(T('error_title_required'),'error');return;}
   try{
@@ -250,10 +249,9 @@ async function openAnecdote(id){
 
 async function showAnecdoteForm(id){
   let a = null;
-  if (id) { try { a = await api('GET', `api/anecdotes.php?id=${id}`); } catch {} }
+  if (id) { try { a = await api('GET', `api/anecdotes.php?id=${id}`); } catch(err) { toast(err.message, 'error'); return; } }
 
-  const mentionIds = new Set((a?.personnes||[]).map(p=>String(p.id)));
-  const peopleOptions=people.map(p=>`<option value="${p.id}"${mentionIds.has(String(p.id))?' selected':''}>${p.prenom}</option>`).join('');
+  const peopleOptions=personOptions(people, a?.personnes);
 
   document.getElementById('modal-form-anecdote').innerHTML=`
     <div class="modal-hd" style="padding:1.2rem 1.4rem .8rem;">

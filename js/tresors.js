@@ -69,10 +69,9 @@ async function openTresor(id){
 
 async function showTresorForm(id){
   let t = null;
-  if (id) { try { t = await api('GET', `api/tresors.php?id=${id}`); } catch {} }
+  if (id) { try { t = await api('GET', `api/tresors.php?id=${id}`); } catch(err) { toast(err.message, 'error'); return; } }
 
-  const mentionIds = new Set((t?.personnes||[]).map(p=>String(p.id)));
-  const peopleOptions=people.map(p=>`<option value="${p.id}"${mentionIds.has(String(p.id))?' selected':''}>${p.prenom}</option>`).join('');
+  const peopleOptions=personOptions(people, t?.personnes);
 
   document.getElementById('modal-form-tresor').innerHTML=`
     <div class="modal-hd" style="padding:1.2rem 1.4rem .8rem;">
