@@ -16,8 +16,8 @@ async function loadEvents(){
   el.innerHTML=rows.map(e=>`
     <div class="ev-card" onclick="openEvent(${e.id})">
       ${e.thumb?`<img class="ev-thumb" src="${imgUrl(e.thumb)}" alt="">`:''}
-      <div class="ev-title">${e.titre}</div>
-      <div class="ev-meta">${[fmtDate(e.date_debut),e.lieu].filter(Boolean).join(' · ')}${e.nb_personnes>0?` · ${e.nb_personnes} ${T('nb_personnes_label')}`:''}</div>
+      <div class="ev-title">${encodeHTML(e.titre)}</div>
+      <div class="ev-meta">${encodeHTML([fmtDate(e.date_debut),e.lieu].filter(Boolean).join(' · '))}${e.nb_personnes>0?` · ${e.nb_personnes} ${T('nb_personnes_label')}`:''}</div>
       <div id="react-evenement-${e.id}"></div>
     </div>`).join('');
   rows.forEach(e => loadReactions('evenement', e.id, `react-evenement-${e.id}`, true));
@@ -33,24 +33,24 @@ async function openEvent(id){
     : `<div style="font-size:1.8rem;line-height:1;">📅</div>`;
   let html=`<div class="modal-hd" style="padding:1.2rem 1.4rem .8rem;">
     ${avatarHtml}
-    <div class="modal-ti"><div class="modal-name">${e.titre}</div></div>
+    <div class="modal-ti"><div class="modal-name">${encodeHTML(e.titre)}</div></div>
     <button class="modal-close" onclick="closeOverlay('modal-person-view-overlay')">✕</button>
   </div><div class="modal-bd">`;
   {
     const evtIcon = EVT_ICONS[e.type] || '📌';
     const evtLabel = T('evt_' + (e.type||'autre')) || e.type;
     html+=`<div class="modal-section"><div class="sec-title">${T('sec_info')}</div>`;
-    html+=`<div class="info-row"><span class="info-icon">${evtIcon}</span><span class="info-label">${T('form_type')}</span><span class="info-val">${evtLabel}</span></div>`;
+    html+=`<div class="info-row"><span class="info-icon">${evtIcon}</span><span class="info-label">${T('form_type')}</span><span class="info-val">${encodeHTML(evtLabel)}</span></div>`;
     if(e.date_debut) html+=`<div class="info-row"><span class="info-icon">📅</span><span class="info-label">${T('lbl_date')}</span><span class="info-val">${fmtDate(e.date_debut)}${e.date_fin&&e.date_fin!==e.date_debut?' → '+fmtDate(e.date_fin):''}</span></div>`;
-    if(e.lieu) html+=`<div class="info-row"><span class="info-icon">📍</span><span class="info-label">${T('form_lieu')}</span><span class="info-val">${e.lieu}</span></div>`;
+    if(e.lieu) html+=`<div class="info-row"><span class="info-icon">📍</span><span class="info-label">${T('form_lieu')}</span><span class="info-val">${encodeHTML(e.lieu)}</span></div>`;
     html+=`</div>`;
   }
-  if(e.description) html+=`<div class="modal-section"><div class="sec-title">${T('sec_description')}</div><div class="notes-box">${e.description.replace(/\n/g,'<br>')}</div></div>`;
+  if(e.description) html+=`<div class="modal-section"><div class="sec-title">${T('sec_description')}</div><div class="notes-box">${encodeLignes(e.description)}</div></div>`;
   if((e.personnes||[]).length){
     html+=`<div class="modal-section"><div class="sec-title">${T('sec_participants')}</div>`;
     e.personnes.forEach(p=>{
-      const av=p.chemin_thumb?`<div class="fl-av ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt=""></div>`:`<div class="fl-av ${p.genre}">${initials(p)}</div>`;
-      html+=`<div class="family-link" onclick="openPerson(${p.id});closeOverlay('modal-person-view-overlay')">${av}<div><div class="fl-name">${p.prenom}</div>${p.role?`<div class="fl-role">${p.role}</div>`:''}</div></div>`;
+      const av=p.chemin_thumb?`<div class="fl-av ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt=""></div>`:`<div class="fl-av ${p.genre}">${encodeHTML(initials(p))}</div>`;
+      html+=`<div class="family-link" onclick="openPerson(${p.id});closeOverlay('modal-person-view-overlay')">${av}<div><div class="fl-name">${encodeHTML(p.prenom)}</div>${p.role?`<div class="fl-role">${encodeHTML(p.role)}</div>`:''}</div></div>`;
     }); html+=`</div>`;
   }
   if((e.photos||[]).length){
@@ -63,7 +63,7 @@ async function openEvent(id){
       const mainBadge = isMain ? `<div style="position:absolute;bottom:3px;left:3px;background:var(--accent);color:#fff;font-size:.55rem;padding:2px 5px;border-radius:4px;letter-spacing:.03em;">${T('event_favourite')}</div>` : '';
       const setBtn = (!isMain && currentUser.role!=='lecteur') ? `<div onclick="event.stopPropagation();setEventAvatar(${id},${ph.id})" style="position:absolute;top:3px;right:3px;background:rgba(26,24,20,.55);color:#fff;font-size:.6rem;padding:2px 6px;border-radius:4px;cursor:pointer;" title="${T('event_favourite')}">★</div>` : '';
       const delBtn = (currentUser.role!=='lecteur') ? `<div onclick="event.stopPropagation();deleteEventPhoto(${id},${ph.id})" style="position:absolute;bottom:3px;right:3px;background:rgba(180,40,40,.7);color:#fff;font-size:.6rem;padding:2px 6px;border-radius:4px;cursor:pointer;" title="${T('btn_delete_photo')}">🗑</div>` : '';
-      html+=`<div style="position:relative;display:inline-block;"><img class="photo-thumb" src="${imgUrl(ph.chemin_thumb||ph.chemin)}" onclick="openLightbox(${i})" title="${ph.legende||''}">${mainBadge}${setBtn}${delBtn}</div>`;
+      html+=`<div style="position:relative;display:inline-block;"><img class="photo-thumb" src="${imgUrl(ph.chemin_thumb||ph.chemin)}" onclick="openLightbox(${i})" title="${encodeHTML(ph.legende||'')}">${mainBadge}${setBtn}${delBtn}</div>`;
     });
     html+=`</div></div>`;
   }
@@ -98,13 +98,13 @@ async function showEventForm(id){
     </div>
     <div class="modal-bd">
       <div class="form-grid">
-        <div class="fg full"><label>${T('form_titre')} *</label><input id="fe-titre" value="${e?.titre||''}" placeholder="${T('ph_titre_event')}"></div>
+        <div class="fg full"><label>${T('form_titre')} *</label><input id="fe-titre" value="${encodeHTML(e?.titre||'')}" placeholder="${T('ph_titre_event')}"></div>
         ${e?.type==='demenagement'
           ? `<input type="hidden" id="fe-type" value="demenagement">`
           : `<div class="fg full"><label>${T('form_type')}</label><select id="fe-type">${['mariage','reunion','autre'].map(t=>`<option value="${t}"${(e?.type||'autre')===t?' selected':''}>${EVT_ICONS[t]} ${T('evt_'+t)}</option>`).join('')}</select></div>`}
-        <div class="fg"><label>${T('form_date_debut')}</label><input type="date" id="fe-date-debut" value="${e?.date_debut||''}"></div>
-        <div class="fg"><label>${T('form_date_fin')}</label><input type="date" id="fe-date-fin" value="${e?.date_fin||''}"></div>
-        <div class="fg full"><label>${T('form_lieu')}</label><input id="fe-lieu" value="${e?.lieu||''}" placeholder="${T('ph_lieu')}" oninput="checkDemenagementLieu()"><div id="fe-lieu-warn" style="display:none;font-size:.72rem;color:#b45309;margin-top:3px;">⚠️ <span></span></div></div>
+        <div class="fg"><label>${T('form_date_debut')}</label><input type="date" id="fe-date-debut" value="${encodeHTML(e?.date_debut||'')}"></div>
+        <div class="fg"><label>${T('form_date_fin')}</label><input type="date" id="fe-date-fin" value="${encodeHTML(e?.date_fin||'')}"></div>
+        <div class="fg full"><label>${T('form_lieu')}</label><input id="fe-lieu" value="${encodeHTML(e?.lieu||'')}" placeholder="${T('ph_lieu')}" oninput="checkDemenagementLieu()"><div id="fe-lieu-warn" style="display:none;font-size:.72rem;color:#b45309;margin-top:3px;">⚠️ <span></span></div></div>
         <div class="fg full"><label>${T('sec_description')}</label><textarea id="fe-desc" placeholder="${T('ph_desc_event')}">${encodeHTML(e?.description||'')}</textarea></div>
         <div class="fg full"><label>${T('form_participants')}</label><select id="fe-personnes" multiple size="6" style="height:130px;">${peopleOptions}</select></div>
       </div>
@@ -196,9 +196,9 @@ async function loadAnecdotes(){
     <div class="an-card" onclick="openAnecdote(${a.id})" style="margin-bottom:10px;display:flex;align-items:flex-start;gap:14px;">
       ${a.thumb?`<img src="${imgUrl(a.thumb)}" style="width:48px;height:48px;object-fit:cover;border-radius:6px;flex-shrink:0;" alt="">`:`<span style="font-size:1.5rem;flex-shrink:0;margin-top:2px;">📖</span>`}
       <div style="flex:1;">
-        <div class="an-title">${a.titre}</div>
-        <div class="an-meta">${[a.date_anec,a.auteur?T('lbl_by')+' '+a.auteur:'',a.personnes_noms?T('lbl_with')+' '+a.personnes_noms:''].filter(Boolean).join(' · ')}</div>
-        <div class="an-excerpt">${a.contenu.replace(/\n/g,'<br>')}</div>
+        <div class="an-title">${encodeHTML(a.titre)}</div>
+        <div class="an-meta">${encodeHTML([a.date_anec,a.auteur?T('lbl_by')+' '+a.auteur:'',a.personnes_noms?T('lbl_with')+' '+a.personnes_noms:''].filter(Boolean).join(' · '))}</div>
+        <div class="an-excerpt">${encodeLignes(a.contenu)}</div>
         <div id="react-anecdote-${a.id}"></div>
       </div>
     </div>`).join('');
@@ -211,15 +211,15 @@ async function openAnecdote(id){
   logAccess('anecdote', id, a.titre);
   let html=`<div class="modal-hd" style="padding:1.2rem 1.4rem .8rem;">
     <div style="font-size:1.5rem;">📖</div>
-    <div class="modal-ti"><div class="modal-name">${a.titre}</div>${a.date_anec||a.auteur?`<div class="modal-maiden">${[a.date_anec,a.auteur?T('lbl_by')+' '+a.auteur:''].filter(Boolean).join(' · ')}</div>`:''}</div>
+    <div class="modal-ti"><div class="modal-name">${encodeHTML(a.titre)}</div>${a.date_anec||a.auteur?`<div class="modal-maiden">${encodeHTML([a.date_anec,a.auteur?T('lbl_by')+' '+a.auteur:''].filter(Boolean).join(' · '))}</div>`:''}</div>
     <button class="modal-close" onclick="closeOverlay('modal-person-view-overlay')">✕</button>
   </div><div class="modal-bd">`;
-  html+=`<div class="notes-box" style="margin-bottom:1rem;">${a.contenu.replace(/\n/g,'<br>')}</div>`;
+  html+=`<div class="notes-box" style="margin-bottom:1rem;">${encodeLignes(a.contenu)}</div>`;
   if((a.personnes||[]).length){
     html+=`<div class="modal-section"><div class="sec-title">${T('form_mentions')}</div>`;
     a.personnes.forEach(p=>{
-      const av=p.chemin_thumb?`<div class="fl-av ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt=""></div>`:`<div class="fl-av ${p.genre}">${initials(p)}</div>`;
-      html+=`<div class="family-link" onclick="openPerson(${p.id});closeOverlay('modal-person-view-overlay')">${av}<div class="fl-name">${p.prenom}</div></div>`;
+      const av=p.chemin_thumb?`<div class="fl-av ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt=""></div>`:`<div class="fl-av ${p.genre}">${encodeHTML(initials(p))}</div>`;
+      html+=`<div class="family-link" onclick="openPerson(${p.id});closeOverlay('modal-person-view-overlay')">${av}<div class="fl-name">${encodeHTML(p.prenom)}</div></div>`;
     }); html+=`</div>`;
   }
   if((a.photos||[]).length){
@@ -262,8 +262,8 @@ async function showAnecdoteForm(id){
       <div class="fg"><label>${T('form_titre')} *</label><input id="fa-titre" value="${encodeHTML(a?.titre||'')}" placeholder="${T('ph_titre_anec')}"></div>
       <div class="fg"><label>${T('form_contenu')} *</label><textarea id="fa-contenu" style="min-height:160px;" placeholder="${T('ph_contenu_anec')}">${encodeHTML(a?.contenu||'')}</textarea></div>
       <div class="form-grid">
-        <div class="fg"><label>${T('form_date_approx')}</label><input id="fa-date" value="${a?.date_anec||''}" placeholder="${T('ph_date_anec')}"></div>
-        <div class="fg"><label>${T('form_written_by')}</label><input id="fa-auteur" value="${a?.auteur ?? authorName ?? ''}" placeholder="${T('author_placeholder')}"></div>
+        <div class="fg"><label>${T('form_date_approx')}</label><input id="fa-date" value="${encodeHTML(a?.date_anec||'')}" placeholder="${T('ph_date_anec')}"></div>
+        <div class="fg"><label>${T('form_written_by')}</label><input id="fa-auteur" value="${encodeHTML(a?.auteur ?? authorName ?? '')}" placeholder="${T('author_placeholder')}"></div>
         <div class="fg full"><label>${T('form_mentions')}</label><select id="fa-personnes" multiple size="5" style="height:110px;">${peopleOptions}</select></div>
       </div>
       ${id ? `<div class="fg full" style="margin-top:.8rem;">

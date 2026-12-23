@@ -16,9 +16,9 @@ async function loadTresors(){
     <div class="an-card" onclick="openTresor(${t.id})" style="margin-bottom:10px;display:flex;align-items:flex-start;gap:14px;">
       ${t.thumb?`<img src="${imgUrl(t.thumb)}" style="width:48px;height:48px;object-fit:cover;border-radius:6px;flex-shrink:0;" alt="">`:`<span style="font-size:1.5rem;flex-shrink:0;margin-top:2px;">💎</span>`}
       <div style="flex:1;">
-        <div class="an-title">${t.titre}</div>
-        <div class="an-meta">${[t.date_tresor,t.auteur?T('lbl_by')+' '+t.auteur:'',t.personnes_noms?T('lbl_with')+' '+t.personnes_noms:''].filter(Boolean).join(' · ')}</div>
-        <div class="an-excerpt">${t.contenu.replace(/\n/g,'<br>')}</div>
+        <div class="an-title">${encodeHTML(t.titre)}</div>
+        <div class="an-meta">${encodeHTML([t.date_tresor,t.auteur?T('lbl_by')+' '+t.auteur:'',t.personnes_noms?T('lbl_with')+' '+t.personnes_noms:''].filter(Boolean).join(' · '))}</div>
+        <div class="an-excerpt">${encodeLignes(t.contenu)}</div>
         <div id="react-tresor-${t.id}"></div>
       </div>
     </div>`).join('');
@@ -31,15 +31,15 @@ async function openTresor(id){
   logAccess('tresor', id, t.titre);
   let html=`<div class="modal-hd" style="padding:1.2rem 1.4rem .8rem;">
     <div style="font-size:1.5rem;">💎</div>
-    <div class="modal-ti"><div class="modal-name">${t.titre}</div>${t.date_tresor||t.auteur?`<div class="modal-maiden">${[t.date_tresor,t.auteur?T('lbl_by')+' '+t.auteur:''].filter(Boolean).join(' · ')}</div>`:''}</div>
+    <div class="modal-ti"><div class="modal-name">${encodeHTML(t.titre)}</div>${t.date_tresor||t.auteur?`<div class="modal-maiden">${encodeHTML([t.date_tresor,t.auteur?T('lbl_by')+' '+t.auteur:''].filter(Boolean).join(' · '))}</div>`:''}</div>
     <button class="modal-close" onclick="closeOverlay('modal-person-view-overlay')">✕</button>
   </div><div class="modal-bd">`;
-  html+=`<div class="notes-box" style="margin-bottom:1rem;">${t.contenu.replace(/\n/g,'<br>')}</div>`;
+  html+=`<div class="notes-box" style="margin-bottom:1rem;">${encodeLignes(t.contenu)}</div>`;
   if((t.personnes||[]).length){
     html+=`<div class="modal-section"><div class="sec-title">${T('form_mentions')}</div>`;
     t.personnes.forEach(p=>{
-      const av=p.chemin_thumb?`<div class="fl-av ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt=""></div>`:`<div class="fl-av ${p.genre}">${initials(p)}</div>`;
-      html+=`<div class="family-link" onclick="openPerson(${p.id});closeOverlay('modal-person-view-overlay')">${av}<div class="fl-name">${p.prenom}</div></div>`;
+      const av=p.chemin_thumb?`<div class="fl-av ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt=""></div>`:`<div class="fl-av ${p.genre}">${encodeHTML(initials(p))}</div>`;
+      html+=`<div class="family-link" onclick="openPerson(${p.id});closeOverlay('modal-person-view-overlay')">${av}<div class="fl-name">${encodeHTML(p.prenom)}</div></div>`;
     }); html+=`</div>`;
   }
   if((t.photos||[]).length){
@@ -79,11 +79,11 @@ async function showTresorForm(id){
       <button class="modal-close" onclick="closeOverlay('modal-form-tresor-overlay')">✕</button>
     </div>
     <div class="modal-bd">
-      <div class="fg"><label>${T('form_titre')} *</label><input id="ft-titre" value="${t?.titre||''}" placeholder="${T('ph_titre_tresor')}"></div>
+      <div class="fg"><label>${T('form_titre')} *</label><input id="ft-titre" value="${encodeHTML(t?.titre||'')}" placeholder="${T('ph_titre_tresor')}"></div>
       <div class="fg"><label>${T('form_contenu')} *</label><textarea id="ft-contenu" style="min-height:160px;" placeholder="${T('ph_contenu_tresor')}">${encodeHTML(t?.contenu||'')}</textarea></div>
       <div class="form-grid">
-        <div class="fg"><label>${T('form_date_approx')}</label><input id="ft-date" value="${t?.date_tresor||''}" placeholder="${T('ph_date_tresor')}"></div>
-        <div class="fg"><label>${T('form_written_by')}</label><input id="ft-auteur" value="${t?.auteur ?? authorName ?? ''}" placeholder="${T('author_placeholder')}"></div>
+        <div class="fg"><label>${T('form_date_approx')}</label><input id="ft-date" value="${encodeHTML(t?.date_tresor||'')}" placeholder="${T('ph_date_tresor')}"></div>
+        <div class="fg"><label>${T('form_written_by')}</label><input id="ft-auteur" value="${encodeHTML(t?.auteur ?? authorName ?? '')}" placeholder="${T('author_placeholder')}"></div>
         <div class="fg full"><label>${T('form_mentions')}</label><select id="ft-personnes" multiple size="5" style="height:110px;">${peopleOptions}</select></div>
       </div>
       ${id ? `<div class="fg full" style="margin-top:.8rem;">

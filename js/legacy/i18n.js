@@ -4168,7 +4168,7 @@ function updateAuthorPicker() {
 	if (!sel) return;
 	const filtered = typeof inCurrentTree === "function" ? people.filter((p) => inCurrentTree(p.id)) : people;
 	const names = [...new Set(filtered.map((p) => p.prenom))].sort((a, b) => a.localeCompare(b, "fr"));
-	sel.innerHTML = `<option value="" disabled${!authorName ? " selected" : ""}>${T("author_placeholder")}</option>` + names.map((n) => `<option value="${n}"${n === authorName ? " selected" : ""}>${n}</option>`).join("");
+	sel.innerHTML = `<option value="" disabled${!authorName ? " selected" : ""}>${T("author_placeholder")}</option>` + names.map((n) => `<option value="${encodeHTML(n)}"${n === authorName ? " selected" : ""}>${encodeHTML(n)}</option>`).join("");
 	_resizeAuthorPicker();
 }
 function _resizeAuthorPicker() {

@@ -30,9 +30,9 @@ async function loadRecettes(){
     <div class="an-card" onclick="openRecette(${r.id})" style="margin-bottom:10px;display:flex;align-items:flex-start;gap:14px;">
       ${r.thumb?`<img src="${imgUrl(r.thumb)}" style="width:48px;height:48px;object-fit:cover;border-radius:6px;flex-shrink:0;" alt="">`:`<span style="font-size:1.5rem;flex-shrink:0;margin-top:2px;">🍽️</span>`}
       <div style="flex:1;">
-        <div style="font-weight:500;font-family:'Cormorant Garamond',serif;font-size:1.05rem;">${r.titre}</div>
-        <div style="font-size:.78rem;color:var(--ink3);margin-top:2px;">${[r.date_recette,r.auteur?T('lbl_by')+' '+r.auteur:''].filter(Boolean).join(' · ')}</div>
-        ${r.description?`<div class="an-excerpt">${r.description.replace(/\n/g,'<br>')}</div>`:''}
+        <div style="font-weight:500;font-family:'Cormorant Garamond',serif;font-size:1.05rem;">${encodeHTML(r.titre)}</div>
+        <div style="font-size:.78rem;color:var(--ink3);margin-top:2px;">${encodeHTML([r.date_recette,r.auteur?T('lbl_by')+' '+r.auteur:''].filter(Boolean).join(' · '))}</div>
+        ${r.description?`<div class="an-excerpt">${encodeLignes(r.description)}</div>`:''}
         <div id="react-recette-${r.id}"></div>
       </div>
     </div>`).join('');
@@ -45,12 +45,12 @@ async function openRecette(id){
   logAccess('recette', id, r.titre);
   let html=`<div class="modal-hd" style="padding:1.2rem 1.4rem .8rem;">
     <div style="font-size:1.5rem;">🍽️</div>
-    <div class="modal-ti"><div class="modal-name">${r.titre}</div>${r.date_recette||r.auteur?`<div class="modal-maiden">${[r.date_recette,r.auteur?T('lbl_by')+' '+r.auteur:''].filter(Boolean).join(' · ')}</div>`:''}</div>
+    <div class="modal-ti"><div class="modal-name">${encodeHTML(r.titre)}</div>${r.date_recette||r.auteur?`<div class="modal-maiden">${encodeHTML([r.date_recette,r.auteur?T('lbl_by')+' '+r.auteur:''].filter(Boolean).join(' · '))}</div>`:''}</div>
     <button class="modal-close" onclick="closeOverlay('modal-person-view-overlay')">✕</button>
   </div><div class="modal-bd">`;
-  if(r.description) html+=`<div class="modal-section"><div class="sec-title">${T('sec_description')}</div><div class="notes-box">${r.description.replace(/\n/g,'<br>')}</div></div>`;
-  if(r.ingredients) html+=`<div class="modal-section"><div class="sec-title">${T('lbl_ingredients')}</div><div class="notes-box">${r.ingredients.replace(/\n/g,'<br>')}</div></div>`;
-  html+=`<div class="modal-section"><div class="sec-title">${T('lbl_preparation')}</div><div class="notes-box">${r.contenu.replace(/([.!?])\s+/g,'$1<br><br>').replace(/\n/g,'<br>')}</div></div>`;
+  if(r.description) html+=`<div class="modal-section"><div class="sec-title">${T('sec_description')}</div><div class="notes-box">${encodeLignes(r.description)}</div></div>`;
+  if(r.ingredients) html+=`<div class="modal-section"><div class="sec-title">${T('lbl_ingredients')}</div><div class="notes-box">${encodeLignes(r.ingredients)}</div></div>`;
+  html+=`<div class="modal-section"><div class="sec-title">${T('lbl_preparation')}</div><div class="notes-box">${encodeHTML(r.contenu).replace(/([.!?])\s+/g,'$1<br><br>').replace(/\n/g,'<br>')}</div></div>`;
   if((r.photos||[]).length){
     html+=`<div class="modal-section"><div class="sec-title">${T('sec_photos')}</div><div class="photos-strip">`;
     _lbGallery = r.photos.map(p=>imgUrl(p.chemin));
@@ -86,13 +86,13 @@ async function showRecetteForm(id){
       <button class="modal-close" onclick="closeOverlay('modal-form-recette-overlay')">✕</button>
     </div>
     <div class="modal-bd">
-      <div class="fg"><label>${T('form_titre')} *</label><input id="fr-titre" value="${r?.titre||''}" placeholder="${T('ph_titre_recette')}"></div>
+      <div class="fg"><label>${T('form_titre')} *</label><input id="fr-titre" value="${encodeHTML(r?.titre||'')}" placeholder="${T('ph_titre_recette')}"></div>
       <div class="fg"><label>${T('sec_description')}</label><textarea id="fr-description" style="min-height:80px;" placeholder="${T('ph_desc_recette')}">${encodeHTML(r?.description||'')}</textarea></div>
       <div class="fg"><label>${T('lbl_ingredients')}</label><textarea id="fr-ingredients" style="min-height:100px;" placeholder="${T('ph_ingredients_recette')}">${encodeHTML(r?.ingredients||'')}</textarea></div>
       <div class="fg"><label>${T('lbl_preparation')} *</label><textarea id="fr-contenu" style="min-height:160px;" placeholder="${T('ph_contenu_recette')}">${encodeHTML(r?.contenu||'')}</textarea></div>
       <div class="form-grid">
-        <div class="fg"><label>${T('form_date_approx')}</label><input id="fr-date" value="${r?.date_recette||''}" placeholder="${T('ph_date_recette')}"></div>
-        <div class="fg"><label>${T('form_written_by')}</label><input id="fr-auteur" value="${r?.auteur ?? authorName ?? ''}" placeholder="${T('author_placeholder')}"></div>
+        <div class="fg"><label>${T('form_date_approx')}</label><input id="fr-date" value="${encodeHTML(r?.date_recette||'')}" placeholder="${T('ph_date_recette')}"></div>
+        <div class="fg"><label>${T('form_written_by')}</label><input id="fr-auteur" value="${encodeHTML(r?.auteur ?? authorName ?? '')}" placeholder="${T('author_placeholder')}"></div>
       </div>
       ${id ? `<div class="fg full" style="margin-top:.8rem;">
         <div class="fg-section-label">${T('lbl_add_photos')}</div>

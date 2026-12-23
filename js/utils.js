@@ -26,8 +26,10 @@ export function fullName(p) { return p.prenom + ' ' + fmtNom(p.nom); }
 export function initials(p) { return ((p.prenom || '')[0] || '') + (fmtNom(p.nom)[0] || '').toUpperCase(); }
 
 export function encodeHTML(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
+
+export function encodeLignes(s) { return encodeHTML(s || '').replace(/\n/g, '<br>'); }
 
 export function calcAge(p) {
   if (!p.naissance) return null;

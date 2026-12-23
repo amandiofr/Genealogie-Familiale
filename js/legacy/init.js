@@ -118,8 +118,13 @@ function _renderArbreCombo() {
 	}).join("");
 	sel.value = (_currentArbreId2 = _currentArbreId) !== null && _currentArbreId2 !== void 0 ? _currentArbreId2 : "";
 }
+// Tout texte venant de la base passe par ici avant d'être inséré dans du HTML (contenu ou attribut).
 function encodeHTML(s) {
-	return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+	return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+// Même chose pour un texte sur plusieurs lignes : les retours à la ligne deviennent des <br>
+function encodeLignes(s) {
+	return encodeHTML(s || "").replace(/\n/g, "<br>");
 }
 // ── Sous-arbre temporaire ────────────────────────────────────────────────────
 function _computeDescendants(rootId) {
@@ -590,7 +595,7 @@ function genLabel(g) {
 }
 function avatarHTML(p, cls = "p-avatar") {
 	if (p.chemin_thumb) return `<div class="${cls} ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt=""></div>`;
-	return `<div class="${cls} ${p.genre}">${initials(p)}</div>`;
+	return `<div class="${cls} ${p.genre}">${encodeHTML(initials(p))}</div>`;
 }
 // Hauteur réelle de l'en-tête (il passe sur plusieurs lignes sur téléphone) : sur PC, la vue arbre
 // s'en sert pour remplir exactement l'écran. Sur téléphone, l'arbre fait tout l'écran : tant que la

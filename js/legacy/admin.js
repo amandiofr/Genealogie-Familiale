@@ -6,12 +6,12 @@ async function loadUsers() {
 	const users = await api("GET", "api/utilisateurs.php");
 	document.getElementById("users-list").innerHTML = users.map((u) => `
     <div class="user-row" id="user-row-${u.id}">
-      <div class="user-email">${u.email}</div>
+      <div class="user-email">${encodeHTML(u.email)}</div>
       <div class="user-actions">
-        <span class="role-badge ${u.role}">${T("role_" + u.role)}</span>
-        ${u.role !== "admin" ? `<button class="btn-sm" title="${T("lbl_arbres")}" onclick="showUserArbres(${u.id},${JSON.stringify(u.arbres).replace(/"/g, "&quot;")})">🌳</button>` : ""}
+        <span class="role-badge ${encodeHTML(u.role)}">${T("role_" + u.role)}</span>
+        ${u.role !== "admin" ? `<button class="btn-sm" title="${T("lbl_arbres")}" onclick="showUserArbres(${u.id},${encodeHTML(JSON.stringify(u.arbres))})">🌳</button>` : ""}
         <button class="btn-sm" title="${T("autologin_copy")}" onclick="genAutologinLink(${u.id})">🔗</button>
-        <button class="btn-sm" onclick="deleteUser(${u.id},'${u.role}')">🗑</button>
+        <button class="btn-sm" onclick="deleteUser(${u.id},'${encodeHTML(u.role)}')">🗑</button>
       </div>
     </div>`).join("");
 }
@@ -385,13 +385,13 @@ async function scanOrphanFiles() {
       <p style="font-size:.8rem;margin-bottom:.7rem;">${d.orphans.length} fichier(s) — ${fmt(d.total_size)} au total</p>
       <div id="orphan-list" style="display:flex;flex-direction:column;gap:.4rem;margin-bottom:.8rem;">
         ${d.orphans.map((f) => `
-          <div class="user-row orphan-row" data-path="${f.path}">
-            <img src="${f.path}" loading="lazy" style="width:40px;height:40px;object-fit:cover;border-radius:4px;flex-shrink:0;" onerror="this.style.display='none'">
+          <div class="user-row orphan-row" data-path="${encodeHTML(f.path)}">
+            <img src="${encodeHTML(f.path)}" loading="lazy" style="width:40px;height:40px;object-fit:cover;border-radius:4px;flex-shrink:0;" onerror="this.style.display='none'">
             <div style="flex:1;min-width:0;">
-              <div style="font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${f.path.split("/").pop()}</div>
+              <div style="font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${encodeHTML(f.path.split("/").pop())}</div>
               <div style="font-size:.72rem;color:var(--ink3);">${fmt(f.size)}</div>
             </div>
-            <button class="btn-sm orphan-del-btn" data-path="${f.path}" title="Supprimer">🗑</button>
+            <button class="btn-sm orphan-del-btn" data-path="${encodeHTML(f.path)}" title="Supprimer">🗑</button>
           </div>`).join("")}
       </div>
       <button class="btn-secondary" id="btn-delete-all-orphans" style="font-size:.78rem;color:#c44;border-color:#c44;">
@@ -471,7 +471,7 @@ async function loadQualityCheck() {
 			if (!p.lieu_naiss || p.lieu_naiss.includes("?")) issues.push(T("admin_quality_lieu_naiss"));
 			return `<div class="user-row" style="cursor:pointer;" onclick="showPersonForm(${p.id})">
         <div style="flex:1;">
-          <div style="font-size:.85rem;font-weight:500;">${p.prenom} ${p.nom ? fmtNom(p.nom) : "?"}</div>
+          <div style="font-size:.85rem;font-weight:500;">${encodeHTML(p.prenom + " " + (p.nom ? fmtNom(p.nom) : "?"))}</div>
           <div style="font-size:.72rem;color:#b45309;">${issues.join(" · ")}</div>
         </div>
         <span style="font-size:.7rem;color:var(--ink3);">✏️</span>
@@ -485,7 +485,7 @@ async function loadQualityCheck() {
 			if (!e.lieu || e.lieu.includes("?")) issues.push(T("admin_quality_no_lieu"));
 			return `<div class="user-row" style="cursor:pointer;" onclick="showEventForm(${e.id})">
         <div style="flex:1;">
-          <div style="font-size:.85rem;font-weight:500;">${EVT_ICONS[e.type] || "📌"} ${e.titre}</div>
+          <div style="font-size:.85rem;font-weight:500;">${EVT_ICONS[e.type] || "📌"} ${encodeHTML(e.titre)}</div>
           <div style="font-size:.72rem;color:#b45309;">${issues.join(" · ")}</div>
         </div>
         <span style="font-size:.7rem;color:var(--ink3);">✏️</span>
@@ -493,13 +493,13 @@ async function loadQualityCheck() {
 		});
 		// ── Membres isolés ──
 		html += _section(T("admin_quality_isoles"), [...d.isoles].sort(_alphaFull), (p) => `<div class="user-row" style="cursor:pointer;" onclick="openPerson(${p.id})">
-        <div style="flex:1;"><div style="font-size:.85rem;font-weight:500;">${p.prenom} ${p.nom ? fmtNom(p.nom) : "?"}</div>
+        <div style="flex:1;"><div style="font-size:.85rem;font-weight:500;">${encodeHTML(p.prenom + " " + (p.nom ? fmtNom(p.nom) : "?"))}</div>
         <div style="font-size:.72rem;color:#b45309;">${T("admin_quality_no_links")}</div></div>
         <span style="font-size:.7rem;color:var(--ink3);">✏️</span></div>`);
 		// ── Membres sans photo ──
 		const sansPhotoFilt = d.sans_photo.filter(_inTree).sort(_alphaFull);
 		html += _section(T("admin_quality_sans_photo"), sansPhotoFilt, (p) => `<div class="user-row" style="cursor:pointer;" onclick="openPerson(${p.id})">
-        <div style="flex:1;"><div style="font-size:.85rem;font-weight:500;">${p.prenom} ${p.nom ? fmtNom(p.nom) : "?"}</div>
+        <div style="flex:1;"><div style="font-size:.85rem;font-weight:500;">${encodeHTML(p.prenom + " " + (p.nom ? fmtNom(p.nom) : "?"))}</div>
         <div style="font-size:.72rem;color:#b45309;">${T("admin_quality_no_photo")}</div></div>
         <span style="font-size:.7rem;color:var(--ink3);">✏️</span></div>`);
 		// ── Conjoints sans date de mariage ──
@@ -510,7 +510,7 @@ async function loadQualityCheck() {
 		html += _section(T("admin_quality_no_marriage_date"), sansDateFilt, (l) => {
 			const copyBtn = l.date_evt ? `<button class="btn-sm" style="font-size:.7rem;padding:2px 8px;white-space:nowrap;" onclick="event.stopPropagation();copyMarriageDate(${l.lien_id},${l.id_a},'${l.date_evt}')">📅 ${l.date_evt.substring(0, 4)}</button>` : "";
 			return `<div class="user-row" style="cursor:pointer;" onclick="openPerson(${l.id_a})">
-        <div style="flex:1;"><div style="font-size:.85rem;font-weight:500;">${l.prenom_a} ${fmtNom(l.nom_a)} & ${l.prenom_b} ${fmtNom(l.nom_b)}</div>
+        <div style="flex:1;"><div style="font-size:.85rem;font-weight:500;">${encodeHTML(`${l.prenom_a} ${fmtNom(l.nom_a)} & ${l.prenom_b} ${fmtNom(l.nom_b)}`)}</div>
         <div style="font-size:.72rem;color:#b45309;">${T("admin_quality_no_date")}</div></div>
         ${copyBtn}<span style="font-size:.7rem;color:var(--ink3);">✏️</span></div>`;
 		});
@@ -518,8 +518,8 @@ async function loadQualityCheck() {
 		html += _section(T("admin_quality_incoherences"), [...d.incoherences].sort(_alphaFull), (p) => {
 			const detail = p.parent_prenom ? `${T("admin_quality_born_before_parent")} ${p.parent_prenom} ${fmtNom(p.parent_nom)}` : T("admin_quality_death_before_birth");
 			return `<div class="user-row" style="cursor:pointer;" onclick="openPerson(${p.id})">
-        <div style="flex:1;"><div style="font-size:.85rem;font-weight:500;">${p.prenom} ${p.nom ? fmtNom(p.nom) : "?"}</div>
-        <div style="font-size:.72rem;color:#b45309;">${detail}</div></div>
+        <div style="flex:1;"><div style="font-size:.85rem;font-weight:500;">${encodeHTML(p.prenom + " " + (p.nom ? fmtNom(p.nom) : "?"))}</div>
+        <div style="font-size:.72rem;color:#b45309;">${encodeHTML(detail)}</div></div>
         <span style="font-size:.7rem;color:var(--ink3);">✏️</span></div>`;
 		});
 		// ── Anecdotes invisibles (aucun participant membre direct d'un arbre) ──
@@ -537,7 +537,7 @@ async function loadQualityCheck() {
 		const nonGeo = lieux.filter((l) => l.lat == null).sort(_alpha("nom_approx"));
 		html += _section(T("admin_quality_lieux"), nonGeo, (l) => `<div class="user-row" style="cursor:pointer;" onclick="showView('admin-lieux')">
         <div style="flex:1;">
-          <div style="font-size:.85rem;font-weight:500;">📍 ${l.nom_approx}</div>
+          <div style="font-size:.85rem;font-weight:500;">📍 ${encodeHTML(l.nom_approx)}</div>
           <div style="font-size:.72rem;color:#b45309;">${T("lieux_not_geocoded")}</div>
         </div>
         <span style="font-size:.7rem;color:var(--ink3);">→</span>
@@ -1492,17 +1492,17 @@ function _renderLieux() {
 	document.getElementById("lieux-progress").textContent = `${geocoded}/${_lieuxData.length} ${T("lieux_geocoded")}`;
 	el.innerHTML = _lieuxData.map((l, i) => {
 		const ok = l.lat != null;
-		const status = ok ? `<span style="color:var(--green,#4a7c4e);font-size:.75rem;">✓ ${l.nom_normalise || ""}</span>` : `<span style="color:var(--ink3);font-size:.75rem;">${T("lieux_not_geocoded")}</span>`;
+		const status = ok ? `<span style="color:var(--green,#4a7c4e);font-size:.75rem;">✓ ${encodeHTML(l.nom_normalise || "")}</span>` : `<span style="color:var(--ink3);font-size:.75rem;">${T("lieux_not_geocoded")}</span>`;
 		return `<div style="display:flex;flex-direction:column;gap:.3rem;padding:.5rem 0;border-bottom:1px solid var(--border);" id="lieu-row-${i}">
       <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;">
-        <span style="flex:1;font-size:.85rem;min-width:120px;">${l.nom_approx}</span>
+        <span style="flex:1;font-size:.85rem;min-width:120px;">${encodeHTML(l.nom_approx)}</span>
         <span style="flex:2;min-width:140px;">${status}</span>
         <span style="font-size:.75rem;color:var(--ink3);min-width:110px;">${ok ? `${parseFloat(l.lat).toFixed(4)}, ${parseFloat(l.lng).toFixed(4)}` : ""}</span>
         <button class="btn-sm" onclick="geocodeLieu(${i})">${T("btn_geocode")}</button>
         <button class="btn-sm" onclick="editLieu(${i})">${T("btn_edit")}</button>
       </div>
       <div id="lieu-edit-${i}" style="display:none;padding:.4rem .2rem;gap:.4rem;align-items:center;flex-wrap:wrap;">
-        <input id="lieu-edit-input-${i}" type="text" value="${l.nom_approx.replace(/"/g, "&quot;")}" onkeydown="if(event.key==='Enter')editLieuSearch(${i})" style="flex:1;min-width:180px;font-size:.85rem;padding:.3rem .5rem;border:1px solid var(--border);border-radius:6px;background:var(--surface2);">
+        <input id="lieu-edit-input-${i}" type="text" value="${encodeHTML(l.nom_approx)}" onkeydown="if(event.key==='Enter')editLieuSearch(${i})" style="flex:1;min-width:180px;font-size:.85rem;padding:.3rem .5rem;border:1px solid var(--border);border-radius:6px;background:var(--surface2);">
         <button class="btn-sm btn-primary" onclick="editLieuSearch(${i})">${T("btn_search")}</button>
         <button class="btn-sm" onclick="editLieuClose(${i})">✕</button>
       </div>
@@ -1647,6 +1647,6 @@ function devDemoError() {
 	Promise.reject(new Error("Test erreur simulée"));
 }
 init().catch((err) => {
-	document.body.innerHTML = "<div style=\"padding:2rem;font-family:monospace;color:red;background:#fff;position:fixed;top:0;right:0;bottom:0;left:0;overflow:auto;z-index:9999;\">" + "<h2>Erreur au démarrage</h2><pre>" + err.stack + "</pre></div>";
+	document.body.innerHTML = "<div style=\"padding:2rem;font-family:monospace;color:red;background:#fff;position:fixed;top:0;right:0;bottom:0;left:0;overflow:auto;z-index:9999;\">" + "<h2>Erreur au démarrage</h2><pre>" + encodeHTML(err.stack) + "</pre></div>";
 	console.error("init() failed:", err);
 });

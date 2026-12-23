@@ -335,11 +335,11 @@ function drawTree(allLiens) {
 		const yrD = p.deces ? p.deces.substring(0, 4) : "";
 		const neLabel = p.genre === "female" ? T("ne_f") : T("ne_m");
 		const dates = yrD ? `${yr || "?"}–${yrD}` : yr ? `${neLabel} ${yr}` : `${neLabel} ?`;
-		const av = p.chemin_thumb ? `<div class="p-avatar ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt="" style="pointer-events:none"></div>` : `<div class="p-avatar ${p.genre}">${initials(p)}</div>`;
+		const av = p.chemin_thumb ? `<div class="p-avatar ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt="" style="pointer-events:none"></div>` : `<div class="p-avatar ${p.genre}">${encodeHTML(initials(p))}</div>`;
 		const maidenLabel = p.genre === "female" ? T("nee_label") : T("ne_label");
-		const maiden = p.nom_naiss ? `<div class="p-maiden">${maidenLabel} ${fmtNom(p.nom_naiss)}</div>` : "";
+		const maiden = p.nom_naiss ? `<div class="p-maiden">${maidenLabel} ${encodeHTML(fmtNom(p.nom_naiss))}</div>` : "";
 		const compactYear = yrD ? `${yr || "?"}–${yrD}` : yr || "?";
-		const cardInner = `${av}<div class="p-name" style="font-size:.6rem;">${p.prenom}</div><div class="p-year">${compactYear}</div>`;
+		const cardInner = `${av}<div class="p-name" style="font-size:.6rem;">${encodeHTML(p.prenom)}</div><div class="p-year">${compactYear}</div>`;
 		svg += `<foreignObject x="${r(pos.x)}" y="${r(pos.y)}" width="${cW}" height="${cH}" overflow="visible">
       <div xmlns="http://www.w3.org/1999/xhtml">
         <div class="p-card p-card-compact ${p.genre}${dec}" onclick="openPerson(${p.id})">${cardInner}
@@ -448,7 +448,7 @@ function exportTreePDF() {
 <html>
 <head>
 <meta charset="UTF-8">
-<title>${document.title}</title>
+<title>${encodeHTML(document.title)}</title>
 <style>
 ${styles}
 @page { size: ${w}px ${h}px; margin: 0; }

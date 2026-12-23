@@ -123,7 +123,7 @@ async function loadTimeline() {
         <div class="tl-card" onclick="${e.onclick}">
           <div class="tl-card-head">
             <span class="tl-card-icon">${e.icon}</span>
-            <span class="tl-card-title">${e.title}</span>
+            <span class="tl-card-title">${encodeHTML(e.title)}</span>
           </div>
           ${e.sub ? `<div class="tl-card-date">${e.sub}</div>` : ""}
         </div>

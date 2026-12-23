@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { fmtDate, fmtNom, fullName, initials, encodeHTML, calcAge, isDeceased, sortByBirth } from '../../js/utils.js';
+import { fmtDate, fmtNom, fullName, initials, encodeHTML, encodeLignes, calcAge, isDeceased, sortByBirth } from '../../js/utils.js';
 
 describe('fmtDate', () => {
   it('formate une date ISO complète en JJ/MM/AAAA', () => {
@@ -66,6 +66,18 @@ describe('encodeHTML', () => {
   });
   it('chaîne vide reste vide', () => {
     expect(encodeHTML('')).toBe('');
+  });
+  it("échappe l'apostrophe", () => {
+    expect(encodeHTML("L'été")).toBe('L&#39;été');
+  });
+});
+
+describe('encodeLignes', () => {
+  it('échappe puis garde les retours à la ligne', () => {
+    expect(encodeLignes('<b>a</b>\nb')).toBe('&lt;b&gt;a&lt;/b&gt;<br>b');
+  });
+  it('valeur absente : chaîne vide', () => {
+    expect(encodeLignes(null)).toBe('');
   });
 });
 

@@ -92,8 +92,8 @@ async function filterList() {
       const naiss = p.naissance ? fmtDate(p.naissance) : '?';
       const deces = p.deces ? ' – ' + fmtDate(p.deces) : '';
       const sub = naiss + deces;
-      const av=p.chemin_thumb?`<div class="li-avatar ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt=""></div>`:`<div class="li-avatar ${p.genre}">${initials(p)}</div>`;
-      return `<div class="list-item" onclick="openPerson(${p.id})">${av}<div class="li-info"><div class="li-name">${fullName(p)}${p.nom_naiss?` <span style="color:var(--ink3);font-size:.8em;font-style:italic;">${T('nee_label')} ${fmtNom(p.nom_naiss)}</span>`:''}</div><div class="li-sub">${sub}</div></div><span class="li-arrow">›</span></div>`;
+      const av=p.chemin_thumb?`<div class="li-avatar ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt=""></div>`:`<div class="li-avatar ${p.genre}">${encodeHTML(initials(p))}</div>`;
+      return `<div class="list-item" onclick="openPerson(${p.id})">${av}<div class="li-info"><div class="li-name">${encodeHTML(fullName(p))}${p.nom_naiss?` <span style="color:var(--ink3);font-size:.8em;font-style:italic;">${T('nee_label')} ${encodeHTML(fmtNom(p.nom_naiss))}</span>`:''}</div><div class="li-sub">${sub}</div></div><span class="li-arrow">›</span></div>`;
     }).join('');
   }
 
@@ -101,8 +101,8 @@ async function filterList() {
   if (horsFiltered.length) {
     html += `<div style="font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);padding:.9rem .5rem .3rem;">${T('lb_tag_others')}</div>`
       + horsFiltered.map(p => {
-        const av = p.chemin_thumb ? `<div class="li-avatar ${p.genre||''}"><img src="${imgUrl(p.chemin_thumb)}" alt=""></div>` : `<div class="li-avatar ${p.genre||''}">${initials(p)}</div>`;
-        return `<div class="list-item" onclick="openPerson(${p.id})">${av}<div class="li-info"><div class="li-name">${fullName(p)}</div></div><span class="li-arrow">›</span></div>`;
+        const av = p.chemin_thumb ? `<div class="li-avatar ${p.genre||''}"><img src="${imgUrl(p.chemin_thumb)}" alt=""></div>` : `<div class="li-avatar ${p.genre||''}">${encodeHTML(initials(p))}</div>`;
+        return `<div class="list-item" onclick="openPerson(${p.id})">${av}<div class="li-info"><div class="li-name">${encodeHTML(fullName(p))}</div></div><span class="li-arrow">›</span></div>`;
       }).join('');
   }
   el.innerHTML = html;
@@ -120,16 +120,16 @@ async function openPerson(id) {
 
   let html=`<div class="modal-hd">`;
   if(av) html+=`<div class="modal-av ${p.genre}"><img src="${imgUrl(av.chemin)}" alt=""></div>`;
-  else   html+=`<div class="modal-av ${p.genre}">${initials(p)}</div>`;
-  html+=`<div class="modal-ti"><div class="modal-name">${p.prenom} ${fmtNom(p.nom)}</div>${p.nom_naiss?`<div class="modal-maiden">${T('nee_label')} ${fmtNom(p.nom_naiss)}</div>`:''}<div class="modal-gen">${genLabel(p.generation)}</div></div><button class="modal-close" onclick="closePersonModal()">✕</button></div>`;
+  else   html+=`<div class="modal-av ${p.genre}">${encodeHTML(initials(p))}</div>`;
+  html+=`<div class="modal-ti"><div class="modal-name">${encodeHTML(fullName(p))}</div>${p.nom_naiss?`<div class="modal-maiden">${T('nee_label')} ${encodeHTML(fmtNom(p.nom_naiss))}</div>`:''}<div class="modal-gen">${genLabel(p.generation)}</div></div><button class="modal-close" onclick="closePersonModal()">✕</button></div>`;
   html+=`<div class="modal-bd">`;
 
   // Infos
   html+=`<div class="modal-section"><div class="sec-title">${T('sec_info')}</div>`;
-  if(p.naissance) html+=`<div class="info-row"><span class="info-icon">🎂</span><span class="info-label">${T('lbl_naiss')}</span><span class="info-val">${fmtDate(p.naissance)}${p.lieu_naiss?' — '+p.lieu_naiss:''}</span></div>`;
+  if(p.naissance) html+=`<div class="info-row"><span class="info-icon">🎂</span><span class="info-label">${T('lbl_naiss')}</span><span class="info-val">${fmtDate(p.naissance)}${p.lieu_naiss?' — '+encodeHTML(p.lieu_naiss):''}</span></div>`;
   if(age!==null)  html+=`<div class="info-row"><span class="info-icon">⏳</span><span class="info-label">${T('lbl_age')}</span><span class="info-val">${age} ${T('stat_ans')}${!p.vivant?' ('+T(p.genre==='female'?'deceased_f':'deceased_m')+')':''}</span></div>`;
-  if(p.deces)     html+=`<div class="info-row"><span class="info-icon">🕊</span><span class="info-label">${T('lbl_deces')}</span><span class="info-val">${fmtDate(p.deces)}${p.lieu_deces?' — '+p.lieu_deces:''}</span></div>`;
-  if(p.profession)html+=`<div class="info-row"><span class="info-icon">💼</span><span class="info-label">${T('lbl_job')}</span><span class="info-val">${p.profession}</span></div>`;
+  if(p.deces)     html+=`<div class="info-row"><span class="info-icon">🕊</span><span class="info-label">${T('lbl_deces')}</span><span class="info-val">${fmtDate(p.deces)}${p.lieu_deces?' — '+encodeHTML(p.lieu_deces):''}</span></div>`;
+  if(p.profession)html+=`<div class="info-row"><span class="info-icon">💼</span><span class="info-label">${T('lbl_job')}</span><span class="info-val">${encodeHTML(p.profession)}</span></div>`;
   html+=`</div>`;
 
   // Famille
@@ -188,7 +188,7 @@ async function openPerson(id) {
   const renderFL = (l) => {
     const isDirect = !l._computed && !!l.lien_id;
     const lid=Number(l.personne_a)===id?l.personne_b:l.personne_a;
-    const fav=l.chemin_thumb?`<div class="fl-av ${l.genre}"><img src="${imgUrl(l.chemin_thumb)}" alt=""></div>`:`<div class="fl-av ${l.genre}">${initials(l)}</div>`;
+    const fav=l.chemin_thumb?`<div class="fl-av ${l.genre}"><img src="${imgUrl(l.chemin_thumb)}" alt=""></div>`:`<div class="fl-av ${l.genre}">${encodeHTML(initials(l))}</div>`;
     // Ligne déduite (enfant du conjoint, conjoint d'un parent) : le crayon modifie le lien réel
     // du conjoint ou de l'autre parent, sans croix de suppression.
     const viaBtn = !isDirect && l._viaLid && currentUser.role!=='lecteur'
@@ -227,7 +227,7 @@ async function openPerson(id) {
       unionPart = `${l.naissance ? ` <span class="fl-date" style="color:var(--ink3);">·</span>` : ''}${dateSpan(unionDate)}`;
     }
     const roleLine = `${l.role}${dateSpan(l.naissance)}${unionPart}`;
-    return `<div class="family-link" onclick="openPerson(${lid})">${fav}<div><div class="fl-name">${l.prenom}</div><div class="fl-role">${roleLine}</div></div><span style="margin-left:auto;color:var(--ink3);font-size:.8rem;">›</span>${editBtn}${viaBtn}${delBtn}</div>`;
+    return `<div class="family-link" onclick="openPerson(${lid})">${fav}<div><div class="fl-name">${encodeHTML(l.prenom)}</div><div class="fl-role">${roleLine}</div></div><span style="margin-left:auto;color:var(--ink3);font-size:.8rem;">›</span>${editBtn}${viaBtn}${delBtn}</div>`;
   };
   if(allFamily.length){
     html+=`<div class="modal-section"><div class="sec-title">${T('sec_famille')}</div>`;
@@ -253,7 +253,7 @@ async function openPerson(id) {
       const editBtns = currentUser.role!=='lecteur' ? `<button onclick="showDemForm(${id},${e.id})" style="background:none;border:none;color:var(--ink3);cursor:pointer;font-size:.75rem;padding:0 4px;">✏️</button><button onclick="deleteDem(${id},${e.id})" style="background:none;border:none;color:var(--ink3);cursor:pointer;font-size:.75rem;padding:0 2px;">🗑</button>` : '';
       html+=`<div style="display:flex;align-items:center;gap:.5rem;padding:.35rem 0;border-bottom:1px solid var(--border2);">
         <span style="font-size:.8rem;font-weight:600;min-width:2.5rem;color:var(--ink2);">${annee}</span>
-        <span style="flex:1;font-size:.85rem;">${e.lieu||'—'}${avecLabel}</span>
+        <span style="flex:1;font-size:.85rem;">${encodeHTML(e.lieu||'—')}${avecLabel}</span>
         ${editBtns}
       </div>`;
     });
@@ -279,7 +279,7 @@ async function openPerson(id) {
       const mainBadge = isMain ? `<div style="position:absolute;bottom:3px;left:3px;background:var(--accent);color:#fff;font-size:.55rem;padding:2px 5px;border-radius:4px;letter-spacing:.03em;">${T('lbl_avatar')}</div>` : '';
       const setBtn = (!isMain && currentUser.role!=='lecteur') ? `<div onclick="event.stopPropagation();setAvatar(${id},${ph.id})" style="position:absolute;top:3px;right:3px;background:rgba(26,24,20,.55);color:#fff;font-size:.6rem;padding:2px 6px;border-radius:4px;cursor:pointer;" title="${T('title_set_avatar')}">★</div>` : '';
       const delBtn = currentUser.role!=='lecteur' ? `<div onclick="event.stopPropagation();deletePersonPhoto(${id},${ph.id})" style="position:absolute;bottom:3px;right:3px;background:rgba(180,40,40,.7);color:#fff;font-size:.6rem;padding:2px 6px;border-radius:4px;cursor:pointer;" title="${T('btn_delete_photo')}">🗑</div>` : '';
-      html+=`<div style="position:relative;display:inline-block;"><img class="photo-thumb" src="${imgUrl(ph.chemin_thumb||ph.chemin)}" onclick="openPersonPhotoByIndex(${i})" title="${ph.legende||''}">${mainBadge}${setBtn}${delBtn}</div>`;
+      html+=`<div style="position:relative;display:inline-block;"><img class="photo-thumb" src="${imgUrl(ph.chemin_thumb||ph.chemin)}" onclick="openPersonPhotoByIndex(${i})" title="${encodeHTML(ph.legende||'')}">${mainBadge}${setBtn}${delBtn}</div>`;
     });
     html+=`</div></div>`;
   }
@@ -300,7 +300,7 @@ async function openPerson(id) {
   }
 
   // Biographie
-  if(p.biographie) html+=`<div class="modal-section"><div class="sec-title">${T('sec_bio')}</div><div class="notes-box">${p.biographie.replace(/\n/g,'<br>')}</div></div>`;
+  if(p.biographie) html+=`<div class="modal-section"><div class="sec-title">${T('sec_bio')}</div><div class="notes-box">${encodeLignes(p.biographie)}</div></div>`;
 
   // Actions
   if(currentUser.role!=='lecteur'){
@@ -386,16 +386,16 @@ async function showPersonForm(id) {
     </div>
     <div class="modal-bd">
       <div class="form-grid">
-        <div class="fg"><label>${T('form_prenom')} *</label><input id="fp-prenom" value="${p?.prenom||''}"></div>
-        <div class="fg"><label>${T('form_nom')}</label><input id="fp-nom" value="${p?.nom||''}"></div>
-        <div class="fg"><label>${T('form_nom_naiss')}</label><input id="fp-maiden" value="${p?.nom_naiss||''}"></div>
+        <div class="fg"><label>${T('form_prenom')} *</label><input id="fp-prenom" value="${encodeHTML(p?.prenom||'')}"></div>
+        <div class="fg"><label>${T('form_nom')}</label><input id="fp-nom" value="${encodeHTML(p?.nom||'')}"></div>
+        <div class="fg"><label>${T('form_nom_naiss')}</label><input id="fp-maiden" value="${encodeHTML(p?.nom_naiss||'')}"></div>
         <div class="fg"><label>${T('form_genre')}</label><select id="fp-genre"><option value="male"${p?.genre==='male'?' selected':''}>${T('form_homme')}</option><option value="female"${p?.genre==='female'?' selected':''}>${T('form_femme')}</option><option value="autre"${p?.genre==='autre'?' selected':''}>${T('form_autre')}</option></select></div>
-        <div class="fg"><label>${T('form_naiss')}</label><input type="date" id="fp-naiss" value="${p?.naissance||''}"></div>
-        <div class="fg"><label>${T('form_lieu_naiss')}</label><input id="fp-lieu-naiss" value="${p?.lieu_naiss||''}"></div>
-        <div class="fg"><label>${T('form_deces')}</label><input type="date" id="fp-deces" value="${p?.deces||''}"></div>
-        <div class="fg"><label>${T('form_lieu_deces')}</label><input id="fp-lieu-deces" value="${p?.lieu_deces||''}"></div>
+        <div class="fg"><label>${T('form_naiss')}</label><input type="date" id="fp-naiss" value="${encodeHTML(p?.naissance||'')}"></div>
+        <div class="fg"><label>${T('form_lieu_naiss')}</label><input id="fp-lieu-naiss" value="${encodeHTML(p?.lieu_naiss||'')}"></div>
+        <div class="fg"><label>${T('form_deces')}</label><input type="date" id="fp-deces" value="${encodeHTML(p?.deces||'')}"></div>
+        <div class="fg"><label>${T('form_lieu_deces')}</label><input id="fp-lieu-deces" value="${encodeHTML(p?.lieu_deces||'')}"></div>
         <div class="fg full"><label>${T('form_generation')}</label><select id="fp-gen">${genOptions}</select></div>
-        <div class="fg full"><label>${T('form_job')}</label><input id="fp-job" value="${p?.profession||''}"></div>
+        <div class="fg full"><label>${T('form_job')}</label><input id="fp-job" value="${encodeHTML(p?.profession||'')}"></div>
         <div class="fg full"><label>${T('form_bio')}</label><textarea id="fp-bio" style="min-height:160px;">${encodeHTML(p?.biographie||'')}</textarea></div>
       </div>
       ${!id ? `<div class="form-grid" style="margin-top:.5rem;">
@@ -411,7 +411,7 @@ async function showPersonForm(id) {
           <div class="fg"><label>${T('form_lien_with')}</label>
             <select id="fp-lien-other">
               <option value="">${T('form_lien_none')}</option>
-              ${people.filter(x=>inCurrentTree(x.id)).sort((a,b)=>`${a.prenom} ${a.nom}`.localeCompare(`${b.prenom} ${b.nom}`,undefined,{sensitivity:'base'})).map(x=>`<option value="${x.id}">${fullName(x)}</option>`).join('')}
+              ${people.filter(x=>inCurrentTree(x.id)).sort((a,b)=>`${a.prenom} ${a.nom}`.localeCompare(`${b.prenom} ${b.nom}`,undefined,{sensitivity:'base'})).map(x=>`<option value="${x.id}">${encodeHTML(fullName(x))}</option>`).join('')}
             </select>
           </div>
         </div>` : ''}
@@ -487,7 +487,7 @@ function _showNoTreeDialog(personId, body) {
   const name = [body.prenom, body.nom].filter(Boolean).join(' ');
   const lienOptions = people.filter(x => _inAnyTree(x.id))
     .sort((a,b) => `${a.prenom} ${a.nom}`.localeCompare(`${b.prenom} ${b.nom}`, undefined, {sensitivity:'base'}))
-    .map(x => `<option value="${x.id}">${fullName(x)}</option>`).join('');
+    .map(x => `<option value="${x.id}">${encodeHTML(fullName(x))}</option>`).join('');
   const el = document.getElementById('modal-no-tree');
   if (!el) return;
   el.innerHTML = `
@@ -496,7 +496,7 @@ function _showNoTreeDialog(personId, body) {
       <button class="modal-close" onclick="_cancelNoTree()">✕</button>
     </div>
     <div class="modal-bd">
-      <p style="font-size:.9rem;color:var(--ink2);margin-bottom:1rem;">${T('no_tree_msg').replace('{name}', name)}</p>
+      <p style="font-size:.9rem;color:var(--ink2);margin-bottom:1rem;">${T('no_tree_msg').replace('{name}', () => encodeHTML(name))}</p>
       <div class="form-grid">
         <div class="fg"><label>${T('form_lien_type')}</label>
           <select id="nt-lien-type">
@@ -659,7 +659,7 @@ function showLienForm(personId) {
   const others = people.slice()
     .sort((a,b) => a.prenom.localeCompare(b.prenom, undefined, {sensitivity:'base'}) || (a.nom||'').localeCompare(b.nom||'', undefined, {sensitivity:'base'}))
     .filter(x => x.id != personId && (currentUser?.role === 'admin' ? _inAnyTree(x.id) : inCurrentTree(x.id)))
-    .map(x => `<option value="${x.id}">${fullName(x)}</option>`).join('');
+    .map(x => `<option value="${x.id}">${encodeHTML(fullName(x))}</option>`).join('');
 
   document.getElementById('modal-person-edit').innerHTML = `
     <div class="modal-hd" style="padding:1.2rem 1.4rem .8rem;">
@@ -669,7 +669,7 @@ function showLienForm(personId) {
     <div class="modal-bd">
       <div class="fg" style="margin-bottom:.5rem;">
         <label>${T('lbl_personne_concernee')}</label>
-        <div style="padding:8px 10px;background:var(--bg2);border-radius:7px;font-size:.88rem;font-weight:500;">${fullName(p)}</div>
+        <div style="padding:8px 10px;background:var(--bg2);border-radius:7px;font-size:.88rem;font-weight:500;">${encodeHTML(fullName(p))}</div>
       </div>
       <div class="fg"><label>${T('form_lien_type')}</label>
         <select id="lf-type">
@@ -743,8 +743,8 @@ function showLienEditForm(personId, lienId, type, dateDebut, dateFin, notes, ret
         </select>
       </div>
       <div class="form-grid">
-        <div class="fg"><label>${T('lbl_date_debut')}</label><input type="date" id="le-debut" value="${dateDebut}"></div>
-        <div class="fg"><label>${T('lbl_date_fin')}</label><input type="date" id="le-fin" value="${dateFin}"></div>
+        <div class="fg"><label>${T('lbl_date_debut')}</label><input type="date" id="le-debut" value="${encodeHTML(dateDebut)}"></div>
+        <div class="fg"><label>${T('lbl_date_fin')}</label><input type="date" id="le-fin" value="${encodeHTML(dateFin)}"></div>
       </div>
       <div class="fg"><label>${T('lbl_notes')}</label><input id="le-notes" value="${encodeHTML(notes)}" placeholder="${T('ph_notes_lien')}"></div>
       <div class="form-actions">
@@ -849,7 +849,7 @@ function _renderDemParticipants(excludeId) {
       return `<label style="display:flex;align-items:center;gap:.5rem;font-size:.8rem;cursor:pointer;padding:.15rem 0;">
         <input type="checkbox" ${checked ? 'checked' : ''} ${disabled} onchange="toggleDemParticipant(${p.id},this.checked)"
           style="width:15px;height:15px;flex-shrink:0;">
-        <span>${p.prenom}</span>
+        <span>${encodeHTML(p.prenom)}</span>
       </label>`;
     }).join('');
 }

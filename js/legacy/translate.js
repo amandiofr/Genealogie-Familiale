@@ -33,7 +33,8 @@ function setAutoTranslate(val) {
 async function translateText(text) {
 	if (!autoTranslate || !text) return text;
 	// Remplacer "texte protégé" par un span notranslate que Google Translate respecte
-	const prepared = text.replace(/"([^"]+)"/g, (_, inner) => `<span class="notranslate">"${inner}"</span>`);
+	// Google reçoit du HTML : les & < > du texte sont encodés (le serveur les décode au retour)
+	const prepared = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"([^"]+)"/g, (_, inner) => `<span class="notranslate">"${inner}"</span>`);
 	const key = prepared + "|" + currentLang;
 	let translated;
 	if (_translateCache[key]) {
