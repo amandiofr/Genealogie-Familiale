@@ -77,11 +77,7 @@ async function openTresor(id) {
 	html += `<div id="react-tresor-detail-${id}"></div>`;
 	if (currentUser.role !== "lecteur") html += `<div style="display:flex;gap:8px;margin-top:1rem;"><button class="btn-secondary" style="flex:1;font-size:.78rem;" onclick="showTresorForm(${id});closeOverlay('modal-person-view-overlay')">${T("btn_edit")}</button><button class="btn-danger" style="font-size:.78rem;" onclick="deleteTresor(${id})">🗑</button></div>`;
 	html += `</div>`;
-	const _mv = document.getElementById("modal-person-view");
-	_mv.innerHTML = html;
-	document.getElementById("modal-person-view-overlay").classList.add("open");
-	_mv.scrollTop = 0;
-	history.replaceState(null, "", "#tresor/" + id);
+	afficherFiche(html, "tresor/" + id);
 	loadReactions("tresor", id, `react-tresor-detail-${id}`);
 }
 async function showTresorForm(id) {
@@ -111,52 +107,15 @@ async function showTresorForm(id) {
       </div>
       ${id ? `<div class="fg full" style="margin-top:.8rem;">
         <div class="fg-section-label">${T("lbl_add_photos")}</div>
-        <div class="upload-zone">
-          <input type="file" accept="image/*" multiple onchange="previewTresorPhotos(this)">
-          <div class="upload-icon">📷</div>
-          <div class="upload-label">${T(_isTouch ? "lbl_upload_hint_touch" : "lbl_upload_hint")}<br><span style="font-size:.7rem;color:var(--ink3);">${T("lbl_upload_max")}</span></div>
-        </div>
-        <div class="upload-preview" id="tresor-upload-preview"></div>
+        ${zonePhotos()}
       </div>` : ""}
       <div class="form-actions">
         <button class="btn-primary" onclick="saveTresor(${id || ""})">${T("form_save")}</button>
-        ${id ? `<button class="btn-secondary" onclick="uploadTresorPhotos(${id})" style="font-size:.78rem;">📤 ${T("lbl_add_photos")}</button>` : ""}
+        ${id ? `<button class="btn-secondary" onclick="ajouterPhotos(saveTresor,${id})" style="font-size:.78rem;">📤 ${T("lbl_add_photos")}</button>` : ""}
         <button class="btn-secondary" onclick="closeOverlay('modal-form-tresor-overlay')">${T("form_cancel")}</button>
       </div>
     </div>`;
 	document.getElementById("modal-form-tresor-overlay").classList.add("open");
-}
-let pendingTresorFiles = [];
-function previewTresorPhotos(input) {
-	pendingTresorFiles = Array.from(input.files);
-	const prev = document.getElementById("tresor-upload-preview");
-	if (!prev) return;
-	prev.innerHTML = "";
-	pendingTresorFiles.forEach((f) => {
-		const r = new FileReader();
-		r.onload = (e) => {
-			prev.innerHTML += `<img src="${e.target.result}" alt="">`;
-		};
-		r.readAsDataURL(f);
-	});
-}
-async function uploadTresorPhotos(tresorId) {
-	if (!pendingTresorFiles.length) {
-		toast(T("error_no_photo"), "error");
-		return;
-	}
-	for (const f of pendingTresorFiles) {
-		const fd = new FormData();
-		fd.append("photo", f);
-		await fetch(`api/tresors.php?id=${tresorId}&sub=photos`, {
-			method: "POST",
-			body: fd
-		});
-	}
-	pendingTresorFiles = [];
-	toast(T("toast_photos_added"));
-	closeOverlay("modal-form-tresor-overlay");
-	loadTresors();
 }
 async function setTresorAvatar(tresorId, photoId) {
 	try {
@@ -174,6 +133,7 @@ async function deleteTresorPhoto(tresorId, photoId) {
 		await api("DELETE", `api/tresors.php?id=${tresorId}&sub=photos&subid=${photoId}`);
 		toast(T("toast_tresor_edited"));
 		openTresor(tresorId);
+		loadTresors();
 	} catch (e) {
 		toast(e.message, "error");
 	}
@@ -193,8 +153,10 @@ async function saveTresor(id) {
 		return;
 	}
 	try {
-		if (id) await api("PUT", `api/tresors.php?id=${id}`, body);
-		else await api("POST", "api/tresors.php", body);
+		if (id) {
+			await api("PUT", `api/tresors.php?id=${id}`, body);
+			await envoyerPhotos(`api/tresors.php?id=${id}&sub=photos`);
+		} else await api("POST", "api/tresors.php", body);
 		closeOverlay("modal-form-tresor-overlay");
 		loadTresors();
 		toast(id ? T("toast_tresor_edited") : T("toast_tresor_added"));
@@ -205,8 +167,12 @@ async function saveTresor(id) {
 }
 async function deleteTresor(id) {
 	if (!confirm(T("confirm_delete_tresor"))) return;
-	await api("DELETE", `api/tresors.php?id=${id}`);
-	closeOverlay("modal-person-view-overlay");
-	loadTresors();
-	toast(T("toast_tresor_deleted"));
+	try {
+		await api("DELETE", `api/tresors.php?id=${id}`);
+		closeOverlay("modal-person-view-overlay");
+		loadTresors();
+		toast(T("toast_tresor_deleted"));
+	} catch (e) {
+		toast(e.message, "error");
+	}
 }

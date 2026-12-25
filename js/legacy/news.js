@@ -20,7 +20,8 @@ async function loadNews(offset = 0) {
 			anecdote: "anecdote",
 			tresor: "tresor",
 			recette: "recette",
-			auto: "auto"
+			auto: "auto",
+			lien: "person"
 		};
 		const rows = logs.map((log, i) => {
 			const date = new Date(log.created_at).toLocaleDateString(currentLang, {
@@ -58,8 +59,8 @@ function newsPhrase(log) {
 	const desc = log.description;
 	if (desc.startsWith("Photo : ")) {
 		const tpl = T("news_phrase_photo");
-		return tpl.includes("{0}") ? tpl.replace("{0}", desc.slice(8)) : desc.slice(8);
+		return tpl.includes("{0}") ? tpl.replace("{0}", () => desc.slice(8)) : desc.slice(8);
 	}
 	const tpl = T(`news_${log.action}_${log.type}`);
-	return tpl.includes("{0}") ? tpl.replace("{0}", desc) : desc;
+	return tpl.includes("{0}") ? tpl.replace("{0}", () => desc) : desc;
 }

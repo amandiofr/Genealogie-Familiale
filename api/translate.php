@@ -9,6 +9,7 @@ $text   = trim($b['text'] ?? '');
 $target = trim($b['target'] ?? 'fr');
 
 if (!$text) json_out(['translation' => '']);
+if (mb_strlen($text) > 20000) json_error('Texte trop long pour la traduction', 413); // service payant au caractère
 
 // Langues supportées par Google Translate (codes ISO 639-1)
 $validLangs = ['fr','pt','en','de','fa','ht','es','it','el'];

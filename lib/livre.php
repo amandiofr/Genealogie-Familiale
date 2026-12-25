@@ -5,6 +5,7 @@
 //  Exclus : événements (sauf déménagements), anecdotes, trésors, recettes, voitures, albums.
 // ─────────────────────────────────────────────────────────────
 
+require_once __DIR__ . '/arbres.php';
 require_once __DIR__ . '/livre_i18n.php';
 
 function livre_e(?string $s): string {
@@ -38,55 +39,11 @@ function livre_texte(?string $s): string {
     return nl2br(livre_e(trim((string)$s)));
 }
 
-/**
- * Arbres comme sur le site (api/arbres.php) : un arbre par couple-racine
- * (ni l'un ni l'autre n'a de parents) et par personne seule sans parents,
- * avec toute sa descendance, puis les conjoints de ces descendants.
- */
-function livre_arbres(array $membresIds, array $estMembre, array $byId, array $parents,
-                      array $enfants, array $conjoints, array $liens): array {
-    $aParent = fn(int $id) => !empty($parents[$id]);
-
-    $couples = []; $dansCouple = [];
-    usort($liens, fn($x, $y) => (int)$x['id'] <=> (int)$y['id']);
-    $idsArbre = [];
-    foreach ($liens as $l) {
-        if (!in_array($l['type'], ['conjoint', 'fiancailles'], true)) continue;
-        $a = (int)$l['personne_a']; $b = (int)$l['personne_b'];
-        if (!isset($estMembre[$a], $estMembre[$b])) continue;
-        if (!$aParent($a) && !$aParent($b)) {
-            $couples[] = [$a, $b];
-            $idsArbre[] = 'c_' . (int)$l['id'];
-            $dansCouple[$a] = $dansCouple[$b] = true;
-        }
-    }
-    $conjointDEnfant = [];
-    foreach ($conjoints as $id => $cs) {
-        foreach ($cs as $c) if ($aParent($c['id'])) $conjointDEnfant[$id] = true;
-    }
-    $seuls = [];
-    $ids = $membresIds; sort($ids);
-    foreach ($ids as $id) {
-        if (!$aParent($id) && !isset($dansCouple[$id]) && !isset($conjointDEnfant[$id])) { $seuls[] = [$id]; $idsArbre[] = 'p_' . $id; }
-    }
-
+/** Arbres du site (lib/arbres.php), avec le titre de leur chapitre, les plus grands d'abord. */
+function livre_arbres(array $membresIds, array $byId, array $liens): array {
     $arbres = [];
-    foreach (array_merge($couples, $seuls) as $ia => $racine) {
-        $vus = array_fill_keys($racine, true);
-        $file = $racine;
-        while ($file) {
-            $pid = array_shift($file);
-            foreach ($enfants[$pid] ?? [] as $cid) {
-                if (!isset($vus[$cid])) { $vus[$cid] = true; $file[] = $cid; }
-            }
-        }
-        $directs = array_values(array_filter(array_keys($vus), fn($id) => isset($estMembre[$id])));
-        $tous = array_fill_keys($directs, true);
-        foreach ($directs as $id) {
-            foreach ($conjoints[$id] ?? [] as $c) if (isset($estMembre[$c['id']])) $tous[$c['id']] = true;
-        }
-
-        $r = array_map(fn($id) => $byId[$id], $racine);
+    foreach (arbres_calculer($liens, $membresIds) as $arbre) {
+        $r = array_map(fn($id) => $byId[$id], $arbre['racine']);
         if (count($r) === 2 && $r[0]['genre'] === 'female') $r = [$r[1], $r[0]];
         $plein = function (array $p) {
             $s = trim($p['prenom'] . ' ' . $p['nom']);
@@ -94,12 +51,12 @@ function livre_arbres(array $membresIds, array $estMembre, array $byId, array $p
             return $s;
         };
         $arbres[] = [
-            'id'      => $idsArbre[$ia],
+            'id'      => $arbre['id'],
             'cle'     => mb_strtolower(implode(' ', array_column($r, 'prenom'))),
             'titre'   => livre_t('famille', ['noms' => implode(' ' . livre_t('et') . ' ', array_column($r, 'prenom'))]),
             'sous'    => implode(' & ', array_map($plein, $r)),
-            'directs' => $directs,
-            'membres' => array_keys($tous),
+            'directs' => $arbre['membres'],
+            'membres' => array_merge($arbre['membres'], $arbre['conjoints']),
         ];
     }
     // Les plus grands arbres d'abord : la famille principale ouvre le livre
@@ -188,7 +145,6 @@ function build_livre_html(PDO $db, bool $autoPrint = true, string $imgBase = '..
     foreach ($toutes as $p) $byId[(int)$p['id']] = $p;
 
     $membresIds = array_map(fn($p) => (int)$p['id'], array_filter($toutes, fn($p) => empty($p['hors_arbre'])));
-    $estMembre  = array_fill_keys($membresIds, true);
 
     // Liens indexés
     $parents = $enfants = $conjoints = [];
@@ -232,8 +188,8 @@ function build_livre_html(PDO $db, bool $autoPrint = true, string $imgBase = '..
     ");
     foreach ($st->fetchAll() as $d) $dems[(int)$d['personne_id']][] = $d;
 
-    // ── Chapitres = arbres du site (même calcul qu'api/arbres.php) ──
-    $arbres = livre_arbres($membresIds, $estMembre, $byId, $parents, $enfants, $conjoints, $liens);
+    // ── Chapitres = arbres du site (lib/arbres.php) ──
+    $arbres = livre_arbres($membresIds, $byId, $liens);
 
     // Arbre courant du site : le livre ne contient que lui
     $courant = $arbreId ? array_values(array_filter($arbres, fn($a) => $a['id'] === $arbreId)) : [];

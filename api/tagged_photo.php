@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../lib/photos.php';
 header('Content-Type: application/json; charset=utf-8');
 
 require_auth();
@@ -8,18 +9,8 @@ $source  = $_GET['source']   ?? '';
 $photoId = (int)($_GET['photo_id'] ?? 0);
 if (!$source || !$photoId) json_error('Paramètres manquants');
 
-// Map source → (photo table, parent FK column, chemin columns)
-$map = [
-    'person'    => ['photos',           'personne_id',  'photos',           'personne_id'],
-    'evenement' => ['evenement_photos', 'evenement_id', 'evenement_photos', 'evenement_id'],
-    'anecdote'  => ['anecdote_photos',  'anecdote_id',  'anecdote_photos',  'anecdote_id'],
-    'auto'      => ['auto_photos',      'auto_id',      'auto_photos',      'auto_id'],
-    'tresor'    => ['tresor_photos',    'tresor_id',    'tresor_photos',    'tresor_id'],
-    'recette'   => ['recette_photos',   'recette_id',   'recette_photos',   'recette_id'],
-];
-
-if (!isset($map[$source])) json_error('Source inconnue');
-[$table, $fk] = $map[$source];
+if (!isset(PHOTO_SOURCES[$source])) json_error('Source inconnue');
+[$table, $fk] = PHOTO_SOURCES[$source];
 
 // 1. Find the parent entity ID from the photo row
 $st = $db->prepare("SELECT `$fk` FROM `$table` WHERE id = ?");

@@ -345,6 +345,14 @@ function toggleCartePlay() {
   else clearTimeout(_cartePlayTimer);
 }
 
+// Quitter la carte arrête la lecture (elle continuerait sinon à tourner derrière les autres vues)
+function _arreterCarte() {
+  clearTimeout(_cartePlayTimer);
+  _cartePlaying = false;
+  const btn = document.getElementById('carte-play-btn');
+  if (btn) btn.textContent = '▶';
+}
+
 function _cartePlayStep() {
   if (!_cartePlaying) return;
   if (_carteYear >= _carteYearMax) {

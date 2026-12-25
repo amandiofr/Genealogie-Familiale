@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Connexion — Généalogie Familiale</title>
+<meta name="robots" content="noindex, nofollow">
+<title>Notre Famille</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
@@ -40,58 +41,74 @@ input:focus{border-color:var(--accent2);}
 <div class="card">
   <div class="logo">
     <div class="logo-icon">🌿</div>
-    <div class="logo-title">Notre Famille</div>
-    <div class="logo-sub">Espace privé — connexion requise</div>
+    <div class="logo-title" id="titre">Notre Famille</div>
+    <div class="logo-sub" id="sous-titre">Espace privé — connexion requise</div>
   </div>
   <div class="err" id="err"></div>
-  <label for="email">Adresse e-mail</label>
+  <label for="email" id="lbl-email">Adresse e-mail</label>
   <input type="email" id="email" placeholder="vous@exemple.fr" autocomplete="username">
-  <label for="password">Mot de passe</label>
+  <label for="password" id="lbl-password">Mot de passe</label>
   <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
   <button class="btn" id="btn">Se connecter</button>
 </div>
 <script>
-// Auto-login via lien magique
-(async function() {
-  const token = new URLSearchParams(window.location.search).get('autologin');
-  if (!token) return;
-  const btn = document.getElementById('btn');
-  btn.textContent = 'Connexion…'; btn.disabled = true;
-  try {
-    const r = await fetch(`api/auth.php?action=autologin&token=${encodeURIComponent(token)}`);
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || 'Lien invalide');
-    window.location.replace('./index.php');
-  } catch(e) {
-    const err = document.getElementById('err');
-    err.textContent = e.message; err.classList.add('show');
-    btn.textContent = 'Se connecter'; btn.disabled = false;
-  }
-})();
+// Textes de cette page : i18n.js n'est chargé qu'une fois connecté. Doit rester lisible par les vieux Safari (pas de ?. ni ??).
+const TEXTES = {
+  fr: {titre:'Notre Famille', sousTitre:'Espace privé — connexion requise', email:'Adresse e-mail', mdp:'Mot de passe', bouton:'Se connecter', attente:'Connexion…', refus:'E-mail ou mot de passe incorrect', lien:'Lien invalide ou révoqué', trop:'Trop de tentatives. Réessayez dans {0} min.', erreur:'Le serveur n’a pas répondu correctement. Réessayez plus tard.'},
+  pt: {titre:'Nossa Família', sousTitre:'Espaço privado — é necessário iniciar sessão', email:'Endereço de e-mail', mdp:'Palavra-passe', bouton:'Entrar', attente:'A entrar…', refus:'E-mail ou palavra-passe incorretos', lien:'Link inválido ou revogado', trop:'Demasiadas tentativas. Tente de novo dentro de {0} min.', erreur:'O servidor não respondeu corretamente. Tente mais tarde.'},
+  en: {titre:'Our Family', sousTitre:'Private area — sign-in required', email:'E-mail address', mdp:'Password', bouton:'Sign in', attente:'Signing in…', refus:'Incorrect e-mail or password', lien:'Invalid or revoked link', trop:'Too many attempts. Try again in {0} min.', erreur:'The server did not respond correctly. Try again later.'},
+  de: {titre:'Unsere Familie', sousTitre:'Privater Bereich — Anmeldung erforderlich', email:'E-Mail-Adresse', mdp:'Passwort', bouton:'Anmelden', attente:'Anmeldung…', refus:'E-Mail oder Passwort falsch', lien:'Ungültiger oder widerrufener Link', trop:'Zu viele Versuche. In {0} Min. erneut versuchen.', erreur:'Der Server hat nicht richtig geantwortet. Bitte später erneut versuchen.'},
+  fa: {titre:'خانواده ما', sousTitre:'فضای خصوصی — ورود لازم است', email:'نشانی ایمیل', mdp:'رمز عبور', bouton:'ورود', attente:'در حال ورود…', refus:'ایمیل یا رمز عبور نادرست است', lien:'پیوند نامعتبر یا لغو شده', trop:'تلاش‌های زیاد. {0} دقیقه دیگر دوباره امتحان کنید.', erreur:'سرور به‌درستی پاسخ نداد. بعداً دوباره امتحان کنید.'},
+  ht: {titre:'Fanmi nou an', sousTitre:'Espas prive — ou dwe konekte', email:'Adrès imèl', mdp:'Modpas', bouton:'Konekte', attente:'Ap konekte…', refus:'Imèl oswa modpas pa bon', lien:'Lyen an pa valab oswa li revoke', trop:'Twòp esè. Eseye ankò nan {0} min.', erreur:'Sèvè a pa reponn kòrèkteman. Eseye ankò pita.'},
+  es: {titre:'Nuestra Familia', sousTitre:'Espacio privado — inicie sesión', email:'Correo electrónico', mdp:'Contraseña', bouton:'Entrar', attente:'Entrando…', refus:'Correo o contraseña incorrectos', lien:'Enlace no válido o revocado', trop:'Demasiados intentos. Vuelva a intentarlo en {0} min.', erreur:'El servidor no respondió correctamente. Inténtelo más tarde.'},
+  it: {titre:'La Nostra Famiglia', sousTitre:'Spazio privato — accesso richiesto', email:'Indirizzo e-mail', mdp:'Password', bouton:'Accedi', attente:'Accesso…', refus:'E-mail o password errati', lien:'Link non valido o revocato', trop:'Troppi tentativi. Riprovare tra {0} min.', erreur:'Il server non ha risposto correttamente. Riprovare più tardi.'},
+  el: {titre:'Η Οικογένειά μας', sousTitre:'Ιδιωτικός χώρος — απαιτείται σύνδεση', email:'Διεύθυνση e-mail', mdp:'Κωδικός πρόσβασης', bouton:'Σύνδεση', attente:'Σύνδεση…', refus:'Λανθασμένο e-mail ή κωδικός', lien:'Μη έγκυρος ή ανακληθείς σύνδεσμος', trop:'Πάρα πολλές προσπάθειες. Δοκιμάστε ξανά σε {0} λεπτά.', erreur:'Ο διακομιστής δεν απάντησε σωστά. Δοκιμάστε ξανά αργότερα.'},
+};
+// Langue choisie sur le site, sinon celle du navigateur, sinon français
+const langue = [localStorage.getItem('lang'), (navigator.language || '').slice(0, 2), 'fr'].find(l => l && TEXTES[l]);
+const L = TEXTES[langue];
+document.documentElement.lang = langue;
+document.title = document.getElementById('titre').textContent = L.titre;
+document.getElementById('sous-titre').textContent   = L.sousTitre;
+document.getElementById('lbl-email').textContent    = L.email;
+document.getElementById('lbl-password').textContent = L.mdp;
+document.getElementById('btn').textContent          = L.bouton;
 
-async function login() {
-  const email = document.getElementById('email').value.trim();
-  const pass  = document.getElementById('password').value;
-  const err   = document.getElementById('err');
-  const btn   = document.getElementById('btn');
+// Appelle l'API de connexion puis ouvre le site ; refus : texte affiché pour un code 401
+async function connecter(url, options, refus) {
+  const err = document.getElementById('err');
+  const btn = document.getElementById('btn');
   err.classList.remove('show');
-  btn.textContent = 'Connexion…'; btn.disabled = true;
+  btn.textContent = L.attente; btn.disabled = true;
+  let message = L.erreur;
   try {
-    const r = await fetch('api/auth.php?action=login', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({email, password: pass})
-    });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || 'Erreur');
-    window.location.replace('./index.php');
-  } catch(e) {
-    err.textContent = e.message; err.classList.add('show');
-    btn.textContent = 'Se connecter'; btn.disabled = false;
-  }
+    const r = await fetch(url, options);
+    if (r.ok) { window.location.replace('./index.php'); return; }
+    if (r.status === 401) message = refus;
+    else {
+      const d = await r.json();
+      const minutes = /\d+/.exec(d.error || '');
+      if (r.status === 429 && minutes) message = L.trop.replace('{0}', minutes[0]);
+      else if (d.error) message = d.error;
+    }
+  } catch(e) { /* serveur injoignable ou réponse illisible : message général */ }
+  err.textContent = message; err.classList.add('show');
+  btn.textContent = L.bouton; btn.disabled = false;
+}
+
+function login() {
+  connecter('api/auth.php?action=login', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({email: document.getElementById('email').value.trim(), password: document.getElementById('password').value})
+  }, L.refus);
 }
 document.getElementById('btn').onclick = login;
 document.getElementById('password').onkeydown = e => { if(e.key==='Enter') login(); };
 document.getElementById('email').onkeydown = e => { if(e.key==='Enter') document.getElementById('password').focus(); };
+
+// Connexion par lien magique
+const token = new URLSearchParams(window.location.search).get('autologin');
+if (token) connecter(`api/auth.php?action=autologin&token=${encodeURIComponent(token)}`, {}, L.lien);
 </script>
 </body>
 </html>

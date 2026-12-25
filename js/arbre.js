@@ -2,46 +2,12 @@
 //  ARBRE SVG — avec couples et filiations
 // ══════════════════════════════════════════════════════════════
 
-// Dimensions des cartes et espacements
-const CARD_W   = 124;  // largeur carte
-const CARD_H   = 130;  // hauteur carte
-const GAP_X    = 20;   // espace horizontal entre cartes
-const COUPLE_GAP = 16; // espace entre les deux cartes d'un couple
-const GAP_Y    = 80;   // espace vertical entre générations
-const CONN_R   = 4;    // rayon des coins arrondis sur les connecteurs
-
 function renderTree() {
-  // ── Charger les liens depuis l'API (on a besoin des conjoints + parent/enfant)
-  // Les liens sont déjà dans people via la fiche complète — mais la liste /personnes.php
-  // ne retourne pas les liens. On les reconstruit à partir de ce qu'on a en mémoire
-  // en faisant un appel groupé uniquement si nécessaire.
-  buildTreeSVG();
-}
-
-async function buildTreeSVG() {
-  try {
-    const r = await fetch('api/liens.php');
-    if (r.ok) _allLiens = await r.json();
-  } catch {}
-  _expandCurrentMembersWithSpouses();
   drawTree(_allLiens);
 }
 
-function _expandCurrentMembersWithSpouses() {
-  if (!_currentMembers) return;
-  // Ajouter les conjoints
-  _allLiens.filter(l => l.type === 'conjoint').forEach(l => {
-    if (_currentMembers.has(Number(l.personne_a))) _currentMembers.add(Number(l.personne_b));
-    if (_currentMembers.has(Number(l.personne_b))) _currentMembers.add(Number(l.personne_a));
-  });
-  // Ajouter les enfants des conjoints ajoutés
-  _allLiens.filter(l => l.type === 'parent_enfant').forEach(l => {
-    if (_currentMembers.has(Number(l.personne_a))) _currentMembers.add(Number(l.personne_b));
-  });
-}
-
 function drawTree(allLiens) {
-  // _currentMembers already includes spouses (expanded in _expandCurrentMembersWithSpouses)
+  // _currentMembers comprend déjà les conjoints (_avecConjoints dans init.js)
   const treePeople = _currentMembers
     ? people.filter(p => _currentMembers.has(Number(p.id)))
     : people;
@@ -52,7 +18,7 @@ function drawTree(allLiens) {
   const cGapY      = 50;
   const cCoupleGap = 10;
   const vHalf      = cW / 2;
-  const conjointLinks = allLiens.filter(l => l.type === 'conjoint');
+  const conjointLinks = [...allLiens.filter(l => l.type === 'conjoint'), ...allLiens.filter(l => l.type === 'fiancailles')];
   const parentLinks   = allLiens.filter(l => l.type === 'parent_enfant');
 
   // ── 1. Grouper par génération
@@ -76,11 +42,12 @@ function drawTree(allLiens) {
 
   // Trouve le conjoint d'une personne dans genPeople, non encore utilisé
   function getSpouse(p, genPeople, used) {
-    const cl = conjointLinks.find(l => l.personne_a == p.id || l.personne_b == p.id);
-    if (!cl) return null;
-    const sid = cl.personne_a == p.id ? cl.personne_b : cl.personne_a;
-    if (used.has(sid)) return null;
-    return genPeople.find(q => q.id == sid) || null;
+    for (const l of conjointLinks) {
+      const sid = l.personne_a == p.id ? l.personne_b : l.personne_b == p.id ? l.personne_a : null;
+      const s = sid && genPeople.find(q => q.id == sid && !used.has(q.id));
+      if (s) return s;
+    }
+    return null;
   }
 
   // Crée une unité couple (homme en premier si possible)
@@ -346,7 +313,7 @@ function drawTree(allLiens) {
   });
 
   // ── 4b. Traits des couples — basé sur les liens, pas les unités
-  // (couvre aussi les conjoints en solo qui viennent d'arbres différents)
+  // (couvre aussi les conjoints en solo qui viennent d'arbres différents) ; pointillé pour des fiancés
   const drawnCouple = new Set();
   conjointLinks.forEach(l => {
     const posA = cardPositions[l.personne_a];
@@ -361,7 +328,7 @@ function drawTree(allLiens) {
     const x1 = left.x + vHalf * 2;
     const x2 = right.x;
     const y  = left.y + avatarCenter;
-    svg += `<line x1="${r(x1)}" y1="${r(y)}" x2="${r(x2)}" y2="${r(y)}" stroke="${coupleColor}" stroke-width="1.5"/>`;
+    svg += `<line x1="${r(x1)}" y1="${r(y)}" x2="${r(x2)}" y2="${r(y)}" stroke="${coupleColor}" stroke-width="1.5"${l.type === 'fiancailles' ? ' stroke-dasharray="3 3"' : ''}/>`;
     svg += `<text x="${r((x1+x2)/2)}" y="${r(y+4)}" text-anchor="middle" font-size="10" fill="${coupleColor}" font-family="serif">♥</text>`;
   });
 
@@ -377,7 +344,7 @@ function drawTree(allLiens) {
   treePeople.forEach(p => {
     const pos = cardPositions[p.id];
     if (!pos) return;
-    const dec  = (p.deces || p.vivant === 0 || p.vivant === '0') ? ' deceased':'';
+    const dec  = isDeceased(p) ? ' deceased' : '';
     const yr   = p.naissance ? p.naissance.substring(0,4) : '';
     const yrD  = p.deces ? p.deces.substring(0,4) : '';
     const neLabel = p.genre==='female' ? T('ne_f') : T('ne_m');
@@ -517,12 +484,15 @@ svg { display: block; }
 </html>`;
 
   const win = window.open('', '_blank');
+  if (!win) { toast(T('err_popup'), 'error', 6000); return; }
   win.document.write(html);
   win.document.close();
   win.onload = () => { win.print(); };
 }
 
 function enableDrag(el) {
+  if (el._glisserPret) return; // la zone reste la même d'un dessin à l'autre
+  el._glisserPret = true;
   let startX, startY, scrollLeft, scrollTop, dragging = false;
   el.addEventListener('mousedown', e => {
     if (e.target.closest('.p-card')) return;

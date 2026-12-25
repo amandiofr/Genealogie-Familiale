@@ -485,7 +485,7 @@ try {
   Installation terminée. Faites maintenant ces deux choses :<br><br>
   1. <strong>Supprimez ce fichier</strong> <code>install.php</code> de votre serveur (via FTP)<br>
   2. <strong>Changez le mot de passe admin</strong> dès votre première connexion<br><br>
-  <a href="/">→ Accéder au site</a>
+  <a href="./">→ Accéder au site</a>
 </div>
 <?php endif; ?>
 </body>

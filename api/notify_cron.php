@@ -1,185 +1,120 @@
 <?php
 // ══════════════════════════════════════════════════════════════════════════════
 //  NOTIFY_CRON.PHP — Script de notification par e-mail
-//  À appeler via une tâche planifiée OVH toutes les 5-15 minutes :
+//  À lancer par une tâche planifiée OVH, une fois par heure (ligne de commande, sans token) :
 //    php /home/votre_compte/www/api/notify_cron.php
-//  OU via cURL (tâche planifiée HTTP) :
+//  Ou par une adresse, si NOTIFY_TOKEN est renseigné dans config.php :
 //    https://votre-site.fr/api/notify_cron.php?token=VOTRE_TOKEN
+//  Anniversaires : un mail par jour, à partir de 8 h. Modifications : un mail par jour au plus,
+//  1 h après la dernière. Un envoi entièrement raté est retenté au passage suivant.
 // ══════════════════════════════════════════════════════════════════════════════
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../lib/arbres.php';
 
-// ── Protection par token : l'accès HTTP exige NOTIFY_TOKEN (sinon seul le CLI passe)
-$isCli = (php_sapi_name() === 'cli');
-if (!$isCli) {
+// ── Protection par token : l'accès HTTP exige NOTIFY_TOKEN, sauf appel par api/dev.php (admin connecté)
+if (PHP_SAPI !== 'cli' && empty($GLOBALS['_CRON_INTERNE'])) {
     if (NOTIFY_TOKEN === '' || !hash_equals(NOTIFY_TOKEN, (string)($_GET['token'] ?? ''))) {
         http_response_code(403); echo 'Accès refusé'; exit;
     }
 }
 
-$db = pdo();
+$db     = pdo();
+$dryRun = !empty($GLOBALS['_CRON_DRY_RUN']); // simulation : aucun mail, aucun état modifié
 
-// ── Calcul de l'appartenance aux arbres (BFS) ────────────────────────────────
-// Retourne [arbre_id => [personne_id, ...], ...]
-function buildArbreMembers(PDO $db): array {
-    $hasParent = [];
-    foreach ($db->query("SELECT DISTINCT personne_b AS id FROM liens WHERE type='parent_enfant'")->fetchAll() as $r)
-        $hasParent[(int)$r['id']] = true;
+$arbresDuSite = arbres_du_site($db);
+if (!$dryRun) arbres_migrer($db, $arbresDuSite); // abonnements et journal suivent un arbre qui a changé d'identifiant
 
-    $conjointRows = $db->query("
-        SELECT l.id AS lien_id, pa.id AS id_a, pb.id AS id_b
-        FROM liens l
-        JOIN personnes pa ON pa.id = l.personne_a AND pa.hors_arbre = 0
-        JOIN personnes pb ON pb.id = l.personne_b AND pb.hors_arbre = 0
-        WHERE l.type IN ('conjoint','fiancailles') ORDER BY l.id ASC
-    ")->fetchAll();
+// Abonnés avec leurs arbres (aucun = tous)
+$recipients = $db->query('SELECT id, email FROM notification_emails ORDER BY id')->fetchAll();
+$abonnements = $db->query('SELECT email_id, arbre_id FROM notification_email_arbres')->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_COLUMN);
 
-    $inCouple = []; $conjointOfChild = [];
-    $couples  = [];
-    foreach ($conjointRows as $c) {
-        $a = (int)$c['id_a']; $b = (int)$c['id_b'];
-        if (!isset($hasParent[$a]) && !isset($hasParent[$b])) {
-            $couples[] = $c; $inCouple[$a] = $inCouple[$b] = true;
-        }
+/**
+ * Envoie à chaque abonné sa part de $elements : $arbresDe(élément) donne ses arbres, $corps(éléments) le texte.
+ * Renvoie [nombre d'abonnés concernés, nombre de mails partis].
+ */
+$envoyer = function (array $elements, callable $arbresDe, callable $corps, string $sujet, string $format)
+        use ($recipients, $abonnements, $dryRun): array {
+    $entetes = "MIME-Version: 1.0\r\n"
+        . "Content-Type: $format; charset=UTF-8\r\n"
+        . "Content-Transfer-Encoding: base64\r\n"
+        . 'From: Notre Famille <' . NOTIFY_FROM . ">\r\n"
+        . 'X-Mailer: PHP/' . phpversion();
+    $concernes = $partis = 0;
+    foreach ($recipients as $r) {
+        $suivis = $abonnements[$r['id']] ?? [];
+        $part   = $suivis ? array_values(array_filter($elements, fn($e) => array_intersect($arbresDe($e), $suivis))) : $elements;
+        if (!$part) continue;
+        $concernes++;
+        if ($dryRun || mail($r['email'], '=?UTF-8?B?' . base64_encode($sujet) . '?=', chunk_split(base64_encode($corps($part))), $entetes)) $partis++;
     }
-    foreach ($conjointRows as $c) {
-        $a = (int)$c['id_a']; $b = (int)$c['id_b'];
-        if (isset($hasParent[$a])) $conjointOfChild[$b] = true;
-        if (isset($hasParent[$b])) $conjointOfChild[$a] = true;
-    }
+    return [$concernes, $partis];
+};
 
-    $childrenMap = [];
-    foreach ($db->query("SELECT personne_a, personne_b FROM liens WHERE type='parent_enfant'")->fetchAll() as $lr)
-        $childrenMap[(int)$lr['personne_a']][] = (int)$lr['personne_b'];
-
-    $bfs = function(array $roots) use ($childrenMap): array {
-        $visited = []; $queue = $roots;
-        foreach ($roots as $id) $visited[$id] = true;
-        while ($queue) {
-            $pid = array_shift($queue);
-            foreach (($childrenMap[$pid] ?? []) as $cid)
-                if (!isset($visited[$cid])) { $visited[$cid] = true; $queue[] = $cid; }
-        }
-        return array_keys($visited);
-    };
-
-    $result = [];
-    foreach ($couples as $c)
-        $result['c_' . $c['lien_id']] = $bfs([(int)$c['id_a'], (int)$c['id_b']]);
-
-    foreach ($db->query("SELECT id FROM personnes WHERE hors_arbre=0 ORDER BY id ASC")->fetchAll() as $p) {
-        $id = (int)$p['id'];
-        if (!isset($hasParent[$id]) && !isset($inCouple[$id]) && !isset($conjointOfChild[$id]))
-            $result['p_' . $id] = $bfs([$id]);
-    }
-    return $result;
-}
+if (!$dryRun) $db->exec('INSERT IGNORE INTO notification_state (id) VALUES (1)');
+$state = $db->query('SELECT * FROM notification_state WHERE id=1')->fetch() ?: ['send_after' => null, 'last_sent' => null, 'birthday_sent_date' => null];
 
 // ── Anniversaires du jour (personnes vivantes) ────────────────────────────────
 try {
-    $hourEurope = (int)(new DateTime('now', new DateTimeZone('Europe/Paris')))->format('H');
-    $todayMD = date('--m-d');
-    $birthdays = $db->query(
-        "SELECT id, prenom, nom, naissance FROM personnes
-         WHERE vivant=1 AND naissance REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
-         AND DATE_FORMAT(naissance, '--%m-%d') = " . $db->quote($todayMD)
-    )->fetchAll();
-
-    // Vérifier si les anniversaires ont déjà été envoyés aujourd'hui
-    $bdState = $db->query("SELECT birthday_sent_date FROM notification_state WHERE id=1")->fetch();
-    $alreadySentToday = ($bdState && $bdState['birthday_sent_date'] === date('Y-m-d'));
-
-    if (!empty($birthdays) && $hourEurope >= 8 && $hourEurope < 22 && !$alreadySentToday) {
-        $recipientsBd = $db->query("
-            SELECT ne.id, ne.email, GROUP_CONCAT(nea.arbre_id) AS arbre_ids
-            FROM notification_emails ne
-            LEFT JOIN notification_email_arbres nea ON nea.email_id = ne.id
-            GROUP BY ne.id, ne.email
-        ")->fetchAll();
-
-        if (!empty($recipientsBd)) {
-            // Calculer l'appartenance arbre → membres une seule fois
-            $arbreMembers = buildArbreMembers($db);
-            // Inverser : personne_id → [arbre_ids]
-            $personArbres = [];
-            foreach ($arbreMembers as $arbreId => $membres)
-                foreach ($membres as $pid)
-                    $personArbres[$pid][] = $arbreId;
-
-            $bdSubject = '=?UTF-8?B?' . base64_encode('🎂 Anniversaires — Notre Famille') . '?=';
-            $bdHeaders  = "MIME-Version: 1.0\r\n";
-            $bdHeaders .= "Content-Type: text/plain; charset=UTF-8\r\n";
-            $bdHeaders .= "Content-Transfer-Encoding: base64\r\n";
-            $bdHeaders .= "From: Notre Famille <" . NOTIFY_FROM . ">\r\n";
-            $bdHeaders .= "X-Mailer: PHP/" . phpversion();
-
-            foreach ($recipientsBd as $r) {
-                $subscribed = $r['arbre_ids'] ? explode(',', $r['arbre_ids']) : [];
-                $filtered = empty($subscribed) ? $birthdays : array_values(array_filter(
-                    $birthdays,
-                    fn($p) => !empty(array_intersect($personArbres[(int)$p['id']] ?? [], $subscribed))
-                ));
-                if (empty($filtered)) continue;
-                $lines = '';
-                foreach ($filtered as $p) {
-                    $age = (int)date('Y') - (int)substr($p['naissance'], 0, 4);
-                    $lines .= "🎂 {$p['prenom']} " . nom_famille($p['nom']) . " — {$age} ans\n";
-                }
-                $body = "🌿 Notre Famille — Anniversaires du jour\n\n{$lines}";
-                mail($r['email'], $bdSubject, chunk_split(base64_encode($body)), $bdHeaders);
+    $ici = new DateTimeImmutable('now', new DateTimeZone('Europe/Paris'));
+    $h   = (int)$ici->format('H');
+    if ($dryRun || $h >= 8 && $h < 22 && $state['birthday_sent_date'] !== $ici->format('Y-m-d')) {
+        $jours = [$ici->format('m-d')];
+        if ($jours[0] === '02-28' && $ici->format('L') === '0') $jours[] = '02-29'; // né un 29 février : fêté le 28 les autres années
+        $st = $db->prepare("SELECT id, prenom, nom, naissance FROM personnes
+                            WHERE vivant=1 AND naissance IS NOT NULL AND DATE_FORMAT(naissance, '%m-%d') IN (?,?)");
+        $st->execute([$jours[0], $jours[1] ?? $jours[0]]);
+        $birthdays = $st->fetchAll();
+        if ($birthdays && $recipients) {
+            $arbresDe = [];
+            foreach ($arbresDuSite as $a) {
+                foreach ([...$a['membres'], ...$a['conjoints']] as $pid) $arbresDe[$pid][] = $a['id'];
             }
-            $db->prepare("UPDATE notification_state SET birthday_sent_date=CURDATE() WHERE id=1")->execute();
-            echo count($birthdays) . " anniversaire(s) notifié(s).\n";
+            [$concernes, $partis] = $envoyer($birthdays, fn($p) => $arbresDe[(int)$p['id']] ?? [], function (array $part) use ($ici) {
+                $lignes = '';
+                foreach ($part as $p) {
+                    $age = (int)$ici->format('Y') - (int)substr($p['naissance'], 0, 4);
+                    $lignes .= "🎂 {$p['prenom']} " . nom_famille($p['nom']) . " — {$age} ans\n";
+                }
+                return "🌿 Notre Famille — Anniversaires du jour\n\n{$lignes}";
+            }, '🎂 Anniversaires — Notre Famille', 'text/plain');
+            echo ($dryRun ? '[simulation] ' : '') . count($birthdays) . " anniversaire(s), mail envoyé à {$partis}/{$concernes} destinataire(s).\n";
+            if (!$dryRun && ($partis || !$concernes)) {
+                $db->prepare('UPDATE notification_state SET birthday_sent_date=? WHERE id=1')->execute([$ici->format('Y-m-d')]);
+            }
         }
     }
 } catch (\Throwable $e) {
     echo "Erreur anniversaires : " . $e->getMessage() . "\n";
 }
 
-$dryRun = !empty($GLOBALS['_CRON_DRY_RUN']);
-
 // ── Vérifier l'état des notifications ────────────────────────────────────────
-$state = $db->query("SELECT * FROM notification_state WHERE id=1")->fetch();
+// Heure de la base, prise avant tout : une modification enregistrée pendant l'envoi partira au suivant
+$borne = $db->query('SELECT NOW()')->fetchColumn();
 
-// Rien de prévu → on sort (sauf simulation : on envoie quand même)
-if (!$dryRun && (!$state || !$state['send_after'])) {
-    echo "Aucune notification en attente.\n"; return;
-}
-
-// L'heure d'envoi n'est pas encore arrivée (debounce d'1h)
-if (!$dryRun && $state['send_after'] > date('Y-m-d H:i:s')) {
-    echo "Envoi prévu après : {$state['send_after']}\n"; return;
-}
-
-// Limite : 1 email par jour maximum
-if (!$dryRun && $state['last_sent'] && $state['last_sent'] > date('Y-m-d H:i:s', time() - 86400)) {
-    echo "Dernier envoi trop récent : {$state['last_sent']}\n"; return;
+// La simulation ignore les délais
+if (!$dryRun) {
+    if (!$state['send_after']) { echo "Aucune notification en attente.\n"; return; }
+    // L'heure d'envoi n'est pas encore arrivée (repoussée d'1 h à chaque modification)
+    if ($state['send_after'] > date('Y-m-d H:i:s')) { echo "Envoi prévu après : {$state['send_after']}\n"; return; }
+    // Limite : 1 email par jour maximum
+    if ($state['last_sent'] && strtotime($state['last_sent']) > strtotime($borne) - 86400) {
+        echo "Dernier envoi trop récent : {$state['last_sent']}\n"; return;
+    }
 }
 
 // ── Récupérer les modifications en attente ────────────────────────────────────
-$lastSent = $state['last_sent'] ?? null;
-if ($lastSent) {
-    $s = $db->prepare("SELECT * FROM modification_log WHERE created_at > ? ORDER BY created_at DESC");
-    $s->execute([$lastSent]);
-    $logs = $s->fetchAll();
-} else {
-    $logs = $db->query("SELECT * FROM modification_log ORDER BY created_at DESC")->fetchAll();
-}
-if (empty($logs)) {
-    // Plus rien à envoyer, remettre l'état à zéro
-    $db->prepare("UPDATE notification_state SET send_after=NULL WHERE id=1")->execute();
+$s = $db->prepare('SELECT * FROM modification_log WHERE created_at >= ? AND created_at < ? ORDER BY created_at DESC, id DESC');
+$s->execute([$state['last_sent'] ?? '1970-01-01 00:00:00', $borne]);
+$logs = $s->fetchAll();
+// send_after n'est effacé que si aucune modification ne l'a repoussé entre-temps
+$finir = fn(string $etat, array $valeurs) => $db->prepare(
+    "UPDATE notification_state SET $etat send_after=CASE WHEN send_after=? THEN NULL ELSE send_after END WHERE id=1"
+)->execute([...$valeurs, $state['send_after']]);
+if (!$logs) {
+    if (!$dryRun) $finir('', []);
     echo "Aucune modification à notifier.\n"; return;
 }
-
-// ── Récupérer les destinataires avec leurs abonnements d'arbres ───────────────
-$recipients = $db->query("
-    SELECT ne.id, ne.email, GROUP_CONCAT(nea.arbre_id) AS arbre_ids
-    FROM notification_emails ne
-    LEFT JOIN notification_email_arbres nea ON nea.email_id = ne.id
-    GROUP BY ne.id, ne.email
-")->fetchAll();
-if (empty($recipients)) {
-    echo "Aucun destinataire configuré.\n"; return;
-}
+if (!$recipients) { echo "Aucun destinataire configuré.\n"; return; }
 
 // ── Constructeur du corps du mail (HTML) ─────────────────────────────────────
 $typeHash  = [
@@ -189,6 +124,7 @@ $typeHash  = [
     'tresor'    => 'tresor',
     'recette'   => 'recette',
     'auto'      => 'auto',
+    'lien'      => 'person', // fiche où le lien a été modifié
 ];
 $actionColors = [
     'ajout'        => ['bg' => '#e8f5e9', 'fg' => '#2e7d32', 'label' => '＋ Ajout'],
@@ -202,7 +138,7 @@ $typeIcons = [
     'tresor'    => '🏺',
     'recette'   => '🍽️',
     'auto'      => '🚗',
-    'lien'      => '👤',
+    'lien'      => '🔗',
 ];
 
 $buildBody = function(array $recipientLogs) use ($typeHash, $actionColors, $typeIcons): string {
@@ -284,29 +220,11 @@ HTML;
 };
 
 // ── Envoyer le mail à chaque destinataire (filtré par arbre) ──────────────────
-$subject = '=?UTF-8?B?' . base64_encode('🌿 Mise à jour — Notre Famille') . '?=';
-$headers  = "MIME-Version: 1.0\r\n";
-$headers .= "Content-Type: text/html; charset=UTF-8\r\n";
-$headers .= "Content-Transfer-Encoding: base64\r\n";
-$headers .= "From: Notre Famille <" . NOTIFY_FROM . ">\r\n";
-$headers .= "X-Mailer: PHP/" . phpversion();
-
-$sent = 0;
-foreach ($recipients as $r) {
-    $subscribed = $r['arbre_ids'] ? explode(',', $r['arbre_ids']) : [];
-    $filtered   = empty($subscribed)
-        ? $logs
-        : array_values(array_filter($logs, fn($l) => in_array($l['arbre_id'], $subscribed, true)));
-    if (empty($filtered)) continue;
-    $bodyHtml = $buildBody($filtered);
-    if (mail($r['email'], $subject, chunk_split(base64_encode($bodyHtml)), $headers)) $sent++;
-}
+[$concernes, $sent] = $envoyer($logs, fn($l) => [$l['arbre_id']], $buildBody, '🌿 Mise à jour — Notre Famille', 'text/html');
+$bilan = "Mail envoyé à {$sent}/{$concernes} destinataire(s). " . count($logs) . ' modification(s)';
 
 // ── Mettre à jour l'état ──────────────────────────────────────────────────────
-$nbModifs = count($logs);
-if (!$dryRun) {
-    $db->prepare("UPDATE notification_state SET send_after=NULL, last_sent=NOW() WHERE id=1")->execute();
-    echo "Mail envoyé à {$sent}/" . count($recipients) . " destinataire(s). {$nbModifs} modification(s) notifiée(s).\n";
-} else {
-    echo "[simulation] Mail envoyé à {$sent}/" . count($recipients) . " destinataire(s). {$nbModifs} modification(s) — état conservé.\n";
-}
+if ($dryRun) { echo "[simulation] {$bilan} — état conservé.\n"; return; }
+if ($concernes && !$sent) { echo "Échec : aucun mail n'est parti, nouvel essai au prochain passage.\n"; return; }
+$finir('last_sent=?,', [$borne]);
+echo "{$bilan} notifiée(s).\n";

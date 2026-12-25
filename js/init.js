@@ -24,13 +24,9 @@ function personOptions(candidats, choisis) {
     + (choisis||[]).filter(p => !vus.has(Number(p.id))).map(p => option(p, `${p.prenom} ${fmtNom(p.nom)}`)).join('');
 }
 
+// Membres directs de l'arbre (ou du sous-arbre) affiché, sans les conjoints ; null = tout le monde
 let _directMembersSet = null;
 function inCurrentTreeDirect(personId) {
-  if (!_currentArbreId || !_arbres.length) return true;
-  if (!_directMembersSet) {
-    const arbre = _arbres.find(a => a.id === _currentArbreId);
-    _directMembersSet = arbre ? new Set(arbre.membres.map(Number)) : null;
-  }
   return !_directMembersSet || _directMembersSet.has(Number(personId));
 }
 
@@ -65,9 +61,9 @@ async function loadArbres() {
     const _lsSaved = localStorage.getItem('genealogie_arbre');
     if (_lsSaved && migrations[_lsSaved]) localStorage.setItem('genealogie_arbre', migrations[_lsSaved]);
   } catch { _arbres = []; }
-  _allTreeMembers = null; _allTreeSpouses = null; _directMembersSet = null;
+  _allTreeMembers = null; _allTreeSpouses = null;
   // Charger les liens pour pouvoir inclure les conjoints dans le filtre
-  try { const r = await fetch('api/liens.php'); if (r.ok) _allLiens = await r.json(); } catch {}
+  try { _allLiens = await api('GET', 'api/liens.php'); } catch {}
   _arbres.sort((a, b) => {
     const na = a.prenom_b ? `${a.prenom_a} ${a.prenom_b}` : a.prenom_a;
     const nb = b.prenom_b ? `${b.prenom_a} ${b.prenom_b}` : b.prenom_a;
@@ -81,25 +77,28 @@ async function loadArbres() {
   _renderArbreCombo();
 }
 
-function _applySubtreeFilter() {
-  _directMembersSet = _computeDescendants(_subtreeRootId);
-  _currentMembers = new Set(_directMembersSet);
+// Personnes affichées pour des membres directs : eux, leurs conjoints ou fiancés, et les enfants de ceux-ci
+function _avecConjoints(directs) {
+  const conjoints = new Set(), tous = new Set(directs);
   for (const l of _allLiens) {
-    if (l.type === 'conjoint' || l.type === 'fiancailles') {
-      const a = Number(l.personne_a), b = Number(l.personne_b);
-      if (_currentMembers.has(a)) _currentMembers.add(b);
-      if (_currentMembers.has(b)) _currentMembers.add(a);
-    }
+    if (l.type !== 'conjoint' && l.type !== 'fiancailles') continue;
+    const a = Number(l.personne_a), b = Number(l.personne_b);
+    if (directs.has(a)) conjoints.add(b);
+    if (directs.has(b)) conjoints.add(a);
   }
+  conjoints.forEach(id => tous.add(id));
+  for (const l of _allLiens) {
+    if (l.type === 'parent_enfant' && conjoints.has(Number(l.personne_a))) tous.add(Number(l.personne_b));
+  }
+  return tous;
 }
 
+// Recalcule le filtre à partir de l'arbre et du sous-arbre choisis
 function _applyArbre() {
-  _directMembersSet = null;
-  if (!_currentArbreId || !_arbres.length) { _currentMembers = null; return; }
   const arbre = _arbres.find(a => a.id === _currentArbreId);
-  _currentMembers = arbre ? new Set(arbre.membres.map(Number)) : null;
-  if (typeof _expandCurrentMembersWithSpouses === 'function') _expandCurrentMembersWithSpouses();
-  if (_subtreeRootId && _allLiens) _applySubtreeFilter();
+  _directMembersSet = _subtreeRootId ? _computeDescendants(_subtreeRootId)
+    : arbre ? new Set(arbre.membres.map(Number)) : null;
+  _currentMembers = _directMembersSet && _avecConjoints(_directMembersSet);
 }
 
 function _renderArbreCombo() {
@@ -144,7 +143,7 @@ function _computeDescendants(rootId) {
 function setSubtree(personId) {
   _subtreeRootId = Number(personId);
   const p = people.find(x => x.id === _subtreeRootId);
-  _applySubtreeFilter();
+  _applyArbre();
   const banner = document.getElementById('subtree-banner');
   if (banner) {
     document.getElementById('subtree-banner-label').textContent = `🌳 ${T('btn_subtree').replace('🌳 ','')} : ${p ? fullName(p) : ''}`;
@@ -363,10 +362,71 @@ async function api(method, url, body) {
   if (body instanceof FormData) { opts.body = body; }
   else if (body) { opts.headers['Content-Type']='application/json'; opts.body=JSON.stringify(body); }
   const r = await fetch(url, opts);
-  if (r.status === 401) { window.location.href='login.html'; return; }
-  const d = await r.json();
-  if (!r.ok) throw new Error(d.error || 'Erreur');
+  // Session finie : on quitte la page, l'appelant ne doit pas continuer sans réponse
+  if (r.status === 401) { window.location.href='login.html'; return new Promise(() => {}); }
+  let d;
+  try { d = await r.json(); } catch { throw new Error(T(r.status === 413 ? 'err_photo_trop_grosse' : 'err_serveur')); }
+  if (!r.ok) throw new Error(d.error || T('err_serveur'));
   return d;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  PHOTOS À ENVOYER — partagé par tous les formulaires
+// ══════════════════════════════════════════════════════════════
+let _photosChoisies = []; // photos du formulaire ouvert, pas encore envoyées
+
+// Zone de choix des photos. À appeler en construisant le formulaire : elle repart de zéro, pour
+// qu'une photo choisie puis abandonnée ne parte pas sur la fiche suivante.
+function zonePhotos() {
+  _photosChoisies = [];
+  return `<div class="upload-zone">
+      <input type="file" accept="image/*" multiple onchange="choisirPhotos(this)">
+      <div class="upload-icon">📷</div>
+      <div class="upload-label">${T(_isTouch?'lbl_upload_hint_touch':'lbl_upload_hint')}<br><span style="font-size:.7rem;color:var(--ink3);">${T('lbl_upload_max')}</span></div>
+    </div>
+    <div class="upload-preview"></div>`;
+}
+
+function choisirPhotos(input) {
+  _photosChoisies = Array.from(input.files);
+  const apercu = input.closest('.upload-zone').nextElementSibling;
+  apercu.innerHTML = '';
+  _photosChoisies.forEach(f => {
+    const img = document.createElement('img');
+    img.alt = '';
+    apercu.appendChild(img);
+    const r = new FileReader();
+    r.onload = e => { img.src = e.target.result; };
+    r.readAsDataURL(f);
+  });
+}
+
+// Envoie les photos choisies une par une. En cas d'échec l'erreur remonte à l'appelant, et un
+// nouvel essai n'envoie que celles qui restent.
+async function envoyerPhotos(url, champs = {}) {
+  while (_photosChoisies.length) {
+    const fd = new FormData();
+    fd.append('photo', _photosChoisies[0]);
+    Object.entries(champs).forEach(([nom, valeur]) => fd.append(nom, valeur));
+    await api('POST', url, fd);
+    _photosChoisies.shift();
+  }
+}
+
+// Bouton « Ajouter les photos » d'un formulaire : enregistre aussi les textes, pour ne pas les perdre
+function ajouterPhotos(enregistrer, id) {
+  if (!_photosChoisies.length) { toast(T('error_no_photo'), 'error'); return; }
+  enregistrer(id);
+}
+
+// Fiche ouverte dans la fenêtre partagée par toutes les rubriques
+function afficherFiche(html, hash, largeur = '') {
+  const fenetre = document.getElementById('modal-person-view');
+  fenetre.innerHTML = html;
+  fenetre.style.maxWidth = largeur;
+  document.getElementById('modal-person-view-overlay').classList.add('open');
+  fenetre.scrollTop = 0;
+  history.replaceState(null, '', '#' + hash);
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -379,6 +439,7 @@ function _restoreViewHash() {
 }
 
 function showView(name) {
+  if (name !== 'carte') _arreterCarte();
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
   document.getElementById('view-'+name).classList.add('active');
@@ -438,7 +499,16 @@ function fmtNom(s) {
 function initials(p) { return ((p.prenom||'')[0]||'')+(fmtNom(p.nom)[0]||'').toUpperCase(); }
 function fullName(p) { return p.prenom+' '+fmtNom(p.nom); }
 function fmtDate(d)  { if(!d) return null; const p=d.split('-'); return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:d; }
-function genLabel(g) { return GEN_LABELS()[g]||('Génération '+g); }
+function genLabel(g) { return GEN_LABELS()[g]||(T('form_generation')+' '+g); }
+function isDeceased(p) { return !!(p.deces || p.vivant === 0 || p.vivant === '0'); }
+// Âge en années révolues : au décès, sinon aujourd'hui. Inconnu pour un défunt sans date de décès.
+function calcAge(p) {
+  if (!p.naissance || (isDeceased(p) && !p.deces)) return null;
+  const auj = new Date();
+  const [a1, m1, j1] = p.naissance.split('-').map(Number);
+  const [a2, m2, j2] = p.deces ? p.deces.split('-').map(Number) : [auj.getFullYear(), auj.getMonth() + 1, auj.getDate()];
+  return a2 - a1 - (m2 < m1 || (m2 === m1 && j2 < j1) ? 1 : 0);
+}
 
 function avatarHTML(p, cls='p-avatar') {
   if (p.chemin_thumb) return `<div class="${cls} ${p.genre}"><img src="${imgUrl(p.chemin_thumb)}" alt=""></div>`;

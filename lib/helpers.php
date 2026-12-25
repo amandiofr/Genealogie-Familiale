@@ -56,13 +56,67 @@ function body(): array {
     return json_decode($raw, true) ?? [];
 }
 
+/** Champ facultatif d'un corps de requête : null s'il est absent ou vide. */
+function champ(array $b, string $cle): mixed {
+    return ($b[$cle] ?? null) ?: null;
+}
+
+/** Ligne $id d'une table, ou réponse 404. */
+function ligne_ou_404(PDO $db, string $table, int $id): array {
+    $st = $db->prepare("SELECT * FROM $table WHERE id=?");
+    $st->execute([$id]);
+    $ligne = $st->fetch();
+    if (!$ligne) json_error('Introuvable', 404);
+    return $ligne;
+}
+
+/** Remplace les personnes liées à une anecdote ou à un trésor. */
+function remplacer_personnes(PDO $db, string $table, string $col, int $id, array $personneIds): void {
+    $db->prepare("DELETE FROM $table WHERE $col=?")->execute([$id]);
+    $ins = $db->prepare("INSERT IGNORE INTO $table ($col, personne_id) VALUES (?,?)");
+    foreach ($personneIds as $pid) $ins->execute([$id, (int)$pid]);
+}
+
+/** Tout ou rien : si une écriture échoue, aucune n'est gardée. */
+function en_transaction(PDO $db, callable $f): mixed {
+    $db->beginTransaction();
+    try {
+        $r = $f();
+        $db->commit();
+        return $r;
+    } catch (\Throwable $e) {
+        $db->rollBack();
+        throw $e;
+    }
+}
+
+// ── Erreurs des API ───────────────────────────────────────────
+// Le navigateur attend toujours du JSON : un avertissement PHP affiché dans la réponse la rendrait
+// illisible alors que l'enregistrement est fait. Les détails vont dans le journal d'erreurs de PHP.
+if (PHP_SAPI !== 'cli' && str_contains($_SERVER['SCRIPT_NAME'] ?? '', '/api/')) {
+    ini_set('display_errors', '0');
+    set_exception_handler(function (\Throwable $e) {
+        error_log((string)$e);
+        json_error('Erreur du serveur', 500);
+    });
+}
+
 // ── Session ───────────────────────────────────────────────────
+const REMEMBER_COOKIE = 'GENEALOGIE_REMEMBER';
+const REMEMBER_DUREE  = 365 * 24 * 3600; // 1 an
+
+function est_https(): bool {
+    return !in_array(strtolower($_SERVER['HTTPS'] ?? ''), ['', 'off'], true)
+        || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+}
+
 function session_start_once(): void {
     if (session_status() === PHP_SESSION_NONE) {
         session_name('GENEALOGIE_SESS');
         session_set_cookie_params([
-            'lifetime' => 365 * 24 * 3600,
+            'lifetime' => REMEMBER_DUREE,
             'path'     => '/',
+            'secure'   => est_https(),
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
@@ -71,33 +125,51 @@ function session_start_once(): void {
 }
 
 // ── Authentification ──────────────────────────────────────────
-function require_auth(): array {
+/**
+ * Compte connecté, relu en base à chaque requête : un changement de rôle, une suppression ou un
+ * accès révoqué compte tout de suite. Chaque connexion a sa ligne dans remember_tokens ; la
+ * supprimer déconnecte l'appareil. Sans session (expirée côté serveur), le cookie la rouvre.
+ */
+function utilisateur_courant(): ?array {
     session_start_once();
-    if (!empty($_SESSION['user'])) {
-        return $_SESSION['user'];
+    $sql = 'SELECT u.id, u.nom, u.email, u.role, rt.id AS token_id
+            FROM remember_tokens rt JOIN utilisateurs u ON u.id = rt.user_id
+            WHERE rt.expires_at > NOW() AND ';
+    $row = null;
+    if (!empty($_SESSION['token_id'])) {
+        $st = pdo()->prepare($sql . 'rt.id = ?');
+        $st->execute([$_SESSION['token_id']]);
+        $row = $st->fetch();
     }
-    // Session expirée (OVH GC) → tenter le cookie remember-me
-    $raw = $_COOKIE['GENEALOGIE_REMEMBER'] ?? null;
-    if ($raw) {
-        $hash     = hash('sha256', $raw);
-        $lifetime = 365 * 24 * 3600;
-        $st = pdo()->prepare("
-            SELECT u.id, u.nom, u.email, u.role, rt.id AS token_id
-            FROM remember_tokens rt
-            JOIN utilisateurs u ON u.id = rt.user_id
-            WHERE rt.token_hash = ? AND rt.expires_at > NOW()
-        ");
-        $st->execute([$hash]);
+    if (!$row && !empty($_COOKIE[REMEMBER_COOKIE])) {
+        $st = pdo()->prepare($sql . 'rt.token_hash = ?');
+        $st->execute([hash('sha256', $_COOKIE[REMEMBER_COOKIE])]);
         $row = $st->fetch();
         if ($row) {
-            $user = ['id' => $row['id'], 'nom' => $row['nom'], 'email' => $row['email'], 'role' => $row['role']];
-            $newExpires = date('Y-m-d H:i:s', time() + $lifetime);
-            pdo()->prepare("UPDATE remember_tokens SET expires_at=? WHERE id=?")->execute([$newExpires, $row['token_id']]);
-            $_SESSION['user'] = $user;
-            return $user;
+            pdo()->prepare('UPDATE remember_tokens SET expires_at=? WHERE id=?')
+                 ->execute([date('Y-m-d H:i:s', time() + REMEMBER_DUREE), $row['token_id']]);
         }
     }
-    json_error('Non authentifié', 401);
+    if (!$row) { $_SESSION = []; return null; }
+    $_SESSION['token_id'] = (int)$row['token_id'];
+    unset($row['token_id'], $_SESSION['user']);
+    return $row;
+}
+
+/** Mot de passe prêt à enregistrer ; refuse un mot de passe trop court. */
+function hacher_mot_de_passe(string $motDePasse): string {
+    if (mb_strlen($motDePasse) < 8) json_error('Mot de passe trop court (8 caractères minimum)');
+    return password_hash($motDePasse, PASSWORD_BCRYPT);
+}
+
+/** Déconnecte tous les appareils d'un compte, sauf celui qui fait la demande si c'est le sien. */
+function deconnecter_appareils(int $userId): void {
+    pdo()->prepare('DELETE FROM remember_tokens WHERE user_id=? AND id<>?')
+         ->execute([$userId, (int)($_SESSION['token_id'] ?? 0)]);
+}
+
+function require_auth(): array {
+    return utilisateur_courant() ?? json_error('Non authentifié', 401);
 }
 
 function require_role(string ...$roles): array {
@@ -111,7 +183,7 @@ function require_role(string ...$roles): array {
 // ── Journal des modifications ─────────────────────────────────
 function log_modification(string $type, string $action, string $description, ?string $auteur = null, int $object_id = 0): void {
     try {
-        $headerAuthor = isset($_SERVER['HTTP_X_AUTHOR_NAME']) ? trim(base64_decode($_SERVER['HTTP_X_AUTHOR_NAME'])) : null;
+        $headerAuthor = isset($_SERVER['HTTP_X_AUTHOR_NAME']) ? trim((string)base64_decode($_SERVER['HTTP_X_AUTHOR_NAME'])) : null;
         if ($headerAuthor !== null && $headerAuthor !== '') {
             $auteur = mb_substr($headerAuthor, 0, 100);
         }
@@ -119,14 +191,10 @@ function log_modification(string $type, string $action, string $description, ?st
         if ($arbreId === '') $arbreId = null;
         $db = pdo();
         $db->prepare("INSERT INTO modification_log (type, action, description, auteur, object_id, arbre_id) VALUES (?,?,?,?,?,?)")
-           ->execute([$type, $action, $description, $auteur, $object_id ?: null, $arbreId]);
+           ->execute([$type, $action, mb_substr($description, 0, 500), $auteur, $object_id ?: null, $arbreId]);
         // Debounce : repousser l'envoi d'1h à chaque modification
         $send_after = date('Y-m-d H:i:s', time() + 3600);
-        $existing = $db->query("SELECT id FROM notification_state LIMIT 1")->fetch();
-        if ($existing) {
-            $db->prepare("UPDATE notification_state SET send_after=? WHERE id=1")->execute([$send_after]);
-        } else {
-            $db->prepare("INSERT INTO notification_state (id, send_after) VALUES (1, ?)")->execute([$send_after]);
-        }
+        $db->exec('INSERT IGNORE INTO notification_state (id) VALUES (1)');
+        $db->prepare('UPDATE notification_state SET send_after=? WHERE id=1')->execute([$send_after]);
     } catch (\Throwable $e) { /* non-bloquant */ }
 }

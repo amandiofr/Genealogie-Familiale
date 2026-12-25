@@ -152,6 +152,16 @@ class GedcomTest extends DbTestCase
         import_gedcom("0 HEAD\n1 CHAR ANSEL\n0 @I1@ INDI\n1 NAME Zo\xE2e /M/", $this->db);
     }
 
+    public function testGenerations(): void
+    {
+        // Le conjoint et les beaux-parents se placent par rapport à la famille, dans n'importe quel ordre
+        $this->assertEquals([1 => 0, 2 => 0, 3 => 1, 4 => 1, 5 => 0, 6 => 2, 7 => 0], ged_generations([6, 4, 7, 1, 2, 3, 5],
+            [[1, 2, 'conjoint'], [1, 3, 'parent_enfant'], [3, 4, 'fiancailles'], [5, 4, 'parent_enfant'], [4, 6, 'parent_enfant']]));
+        $this->importer('0 @I1@ INDI', '1 NAME Fils /M/', '0 @I2@ INDI', '1 NAME Pere /M/', '0 @I3@ INDI', '1 NAME Bru /X/',
+            '0 @F1@ FAM', '1 HUSB @I2@', '1 CHIL @I1@', '0 @F2@ FAM', '1 HUSB @I1@', '1 WIFE @I3@');
+        foreach (['Pere' => 0, 'Fils' => 1, 'Bru' => 1] as $prenom => $g) $this->assertEquals($g, $this->personne($prenom)['generation'], $prenom);
+    }
+
     public function testFichierSansPersonne(): void
     {
         $this->assertSame(0, import_gedcom('pas un gedcom', $this->db));

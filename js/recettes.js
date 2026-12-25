@@ -68,17 +68,13 @@ async function openRecette(id){
   html+=`<div id="react-recette-detail-${id}"></div>`;
   if(currentUser.role!=='lecteur') html+=`<div style="display:flex;gap:8px;margin-top:1rem;"><button class="btn-secondary" style="flex:1;font-size:.78rem;" onclick="showRecetteForm(${id});closeOverlay('modal-person-view-overlay')">${T('btn_edit')}</button><button class="btn-danger" style="font-size:.78rem;" onclick="deleteRecette(${id})">🗑</button></div>`;
   html+=`</div>`;
-  const _mv = document.getElementById('modal-person-view');
-  _mv.innerHTML=html;
-  document.getElementById('modal-person-view-overlay').classList.add('open');
-  _mv.scrollTop=0;
-  history.replaceState(null, '', '#recette/' + id);
+  afficherFiche(html, 'recette/' + id);
   loadReactions('recette', id, `react-recette-detail-${id}`);
 }
 
 async function showRecetteForm(id){
   let r = null;
-  if (id) { try { r = await api('GET', `api/recettes.php?id=${id}`); } catch {} }
+  if (id) { try { r = await api('GET', `api/recettes.php?id=${id}`); } catch(err) { toast(err.message, 'error'); return; } }
 
   document.getElementById('modal-form-recette').innerHTML=`
     <div class="modal-hd" style="padding:1.2rem 1.4rem .8rem;">
@@ -96,46 +92,15 @@ async function showRecetteForm(id){
       </div>
       ${id ? `<div class="fg full" style="margin-top:.8rem;">
         <div class="fg-section-label">${T('lbl_add_photos')}</div>
-        <div class="upload-zone">
-          <input type="file" accept="image/*" multiple onchange="previewRecettePhotos(this)">
-          <div class="upload-icon">📷</div>
-          <div class="upload-label">${T(_isTouch?'lbl_upload_hint_touch':'lbl_upload_hint')}<br><span style="font-size:.7rem;color:var(--ink3);">${T('lbl_upload_max')}</span></div>
-        </div>
-        <div class="upload-preview" id="rec-upload-preview"></div>
+        ${zonePhotos()}
       </div>` : ''}
       <div class="form-actions">
         <button class="btn-primary" onclick="saveRecette(${id||''})">${T('form_save')}</button>
-        ${id ? `<button class="btn-secondary" onclick="uploadRecettePhotos(${id})" style="font-size:.78rem;">📤 ${T('lbl_add_photos')}</button>` : ''}
+        ${id ? `<button class="btn-secondary" onclick="ajouterPhotos(saveRecette,${id})" style="font-size:.78rem;">📤 ${T('lbl_add_photos')}</button>` : ''}
         <button class="btn-secondary" onclick="closeOverlay('modal-form-recette-overlay')">${T('form_cancel')}</button>
       </div>
     </div>`;
   document.getElementById('modal-form-recette-overlay').classList.add('open');
-}
-
-let pendingRecetteFiles = [];
-function previewRecettePhotos(input) {
-  pendingRecetteFiles = Array.from(input.files);
-  const prev = document.getElementById('rec-upload-preview');
-  if (!prev) return;
-  prev.innerHTML = '';
-  pendingRecetteFiles.forEach(f => {
-    const r = new FileReader();
-    r.onload = e => { prev.innerHTML += `<img src="${e.target.result}" alt="">`; };
-    r.readAsDataURL(f);
-  });
-}
-
-async function uploadRecettePhotos(recetteId) {
-  if (!pendingRecetteFiles.length) { toast(T('error_no_photo'), 'error'); return; }
-  for (const f of pendingRecetteFiles) {
-    const fd = new FormData();
-    fd.append('photo', f);
-    await fetch(`api/recettes.php?id=${recetteId}&sub=photos`, { method:'POST', body:fd });
-  }
-  pendingRecetteFiles = [];
-  toast(T('toast_photos_added'));
-  closeOverlay('modal-form-recette-overlay');
-  loadRecettes();
 }
 
 async function setRecetteAvatar(recetteId, photoId) {
@@ -153,6 +118,7 @@ async function deleteRecettePhoto(recetteId, photoId) {
     await api('DELETE', `api/recettes.php?id=${recetteId}&sub=photos&subid=${photoId}`);
     toast(T('toast_recette_edited'));
     openRecette(recetteId);
+    loadRecettes();
   } catch(e) { toast(e.message, 'error'); }
 }
 
@@ -160,15 +126,19 @@ async function saveRecette(id){
   const body={titre:document.getElementById('fr-titre').value.trim(),description:document.getElementById('fr-description').value.trim()||null,ingredients:document.getElementById('fr-ingredients').value.trim()||null,contenu:document.getElementById('fr-contenu').value.trim(),date_recette:document.getElementById('fr-date').value.trim()||null,auteur:document.getElementById('fr-auteur').value.trim()||null};
   if(!body.titre||!body.contenu){toast(T('error_title_content_required'),'error');return;}
   try{
-    if(id) await api('PUT',`api/recettes.php?id=${id}`,body);
-    else   await api('POST','api/recettes.php',body);
+    if (id) {
+      await api('PUT', `api/recettes.php?id=${id}`, body);
+      await envoyerPhotos(`api/recettes.php?id=${id}&sub=photos`);
+    } else await api('POST', 'api/recettes.php', body);
     closeOverlay('modal-form-recette-overlay'); loadRecettes(); toast(id?T('toast_recette_edited'):T('toast_recette_added'));
     if(id) openRecette(id);
   }catch(e){toast(e.message,'error');}
 }
 
-async function deleteRecette(id){
-  if(!confirm(T('confirm_delete_recette'))) return;
-  await api('DELETE',`api/recettes.php?id=${id}`);
-  closeOverlay('modal-person-view-overlay'); loadRecettes(); toast(T('toast_recette_deleted'));
+async function deleteRecette(id) {
+  if (!confirm(T('confirm_delete_recette'))) return;
+  try {
+    await api('DELETE', `api/recettes.php?id=${id}`);
+    closeOverlay('modal-person-view-overlay'); loadRecettes(); toast(T('toast_recette_deleted'));
+  } catch(e) { toast(e.message, 'error'); }
 }

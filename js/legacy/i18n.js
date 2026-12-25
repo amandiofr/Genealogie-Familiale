@@ -7,6 +7,7 @@
 // ══════════════════════════════════════════════════════════════
 const LANGS = {
 	fr: {
+		// Nav
 		nav_tree: "Arbre",
 		nav_list: "Personnes",
 		nav_events: "Événements",
@@ -16,6 +17,7 @@ const LANGS = {
 		nav_timeline: "Chronologie",
 		nav_admin: "Admin",
 		nav_plus: "Plus",
+		// Site title & page headers
 		site_title: "Notre Famille",
 		h_membres: "Personnes",
 		h_events: "Événements",
@@ -26,7 +28,9 @@ const LANGS = {
 		h_admin: "Administration",
 		h_repartition: "Répartition par génération",
 		h_longevite: "Longévité la plus élevée",
+		// Header
 		logout: "Déconnexion",
+		// List
 		search_placeholder: "Rechercher par nom, lieu, profession…",
 		filter_all: "Tous",
 		filter_male: "Hommes",
@@ -34,9 +38,11 @@ const LANGS = {
 		filter_living: "Vivants",
 		filter_deceased: "Décédés",
 		add_person: "+ Ajouter",
+		// Tree
 		tree_hint: "Cliquez sur une personne pour voir sa fiche",
 		tree_mode_full: "Arbre complet",
 		tree_mode_compact: "Vue compacte",
+		// Person modal
 		sec_info: "Informations",
 		sec_famille: "Famille",
 		sec_photos: "Photos",
@@ -71,12 +77,14 @@ const LANGS = {
 		ne_f: "née en",
 		ne_label: "né",
 		nee_label: "née",
+		// Events
 		add_event: "+ Ajouter",
 		add_anecdote: "+ Écrire",
 		add_tresor: "+ Ajouter",
 		add_recette: "+ Ajouter",
 		sec_participants: "Participants",
 		sec_description: "Description",
+		// Stats
 		stat_membres: "Membres",
 		stat_vivants: "Vivants",
 		stat_decedes: "Décédés",
@@ -86,6 +94,7 @@ const LANGS = {
 		stat_repartition: "Répartition par génération",
 		stat_longevite: "Longévité la plus élevée",
 		stat_ans: "ans",
+		// Admin
 		admin_comptes: "Gestion des comptes",
 		admin_export: "Export des données",
 		admin_import: "Importer des données",
@@ -157,6 +166,7 @@ const LANGS = {
 		pwd_save: "Modifier",
 		btn_import_ged: "Importer GEDCOM",
 		btn_import_json: "Importer JSON",
+		// Forms
 		form_prenom: "Prénom",
 		form_nom: "Nom",
 		form_nom_naiss: "Nom de naissance",
@@ -176,6 +186,7 @@ const LANGS = {
 		form_lien_type: "Type de lien",
 		form_lien_with: "Avec qui",
 		form_lien_none: "— aucun —",
+		// Empty states
 		sort_date: "Naissance",
 		sort_alpha: "Alphabétique",
 		sort_birthday: "Anniversaire",
@@ -194,12 +205,15 @@ const LANGS = {
 		empty_recettes: "Aucune recette",
 		empty_recettes_sub: "Ajoutez la première recette de famille",
 		empty_search: "Aucun résultat",
+		// Roles
 		role_lecteur: "Lecteur",
 		role_editeur: "Éditeur",
 		role_admin: "Admin",
+		// Avatar événement
 		event_avatar_set: "Avatar de l'événement mis à jour",
 		event_favourite: "favori",
 		btn_delete_photo: "Supprimer la photo",
+		// Toasts
 		toast_added: "Personne ajoutée",
 		toast_edited: "Personne modifiée",
 		toast_deleted: "Personne supprimée",
@@ -218,6 +232,7 @@ const LANGS = {
 		toast_user_created: "Compte créé",
 		toast_user_deleted: "Compte supprimé",
 		toast_pwd: "Mot de passe modifié",
+		// Confirmations
 		confirm_delete_person: "Supprimer définitivement cette personne ?",
 		wedding_date_mismatch: "Date différente sur le lien :",
 		confirm_delete_lien: "Supprimer ce lien familial ?",
@@ -259,12 +274,14 @@ const LANGS = {
 		confirm_delete_tresor: "Supprimer ce trésor ?",
 		confirm_delete_recette: "Supprimer cette recette ?",
 		confirm_delete_user: "Supprimer ce compte ?",
+		// Famille rôles
 		role_conjoint: "Conjoint(e)",
 		role_pere: "Père",
 		role_mere: "Mère",
 		role_fils: "Fils",
 		role_fille: "Fille",
 		lbl_enfants: "Enfants",
+		// Gen labels
 		gen_0: "Ancêtres fondateurs",
 		gen_1: "Arrière-grands-parents",
 		gen_2: "Grands-parents",
@@ -272,6 +289,7 @@ const LANGS = {
 		gen_4: "Votre génération",
 		gen_5: "Enfants",
 		gen_6: "Petits-enfants",
+		// Form titles
 		form_title_new_person: "Nouvelle personne",
 		form_title_edit: "Modifier",
 		form_title_new_event: "Nouvel événement",
@@ -279,6 +297,7 @@ const LANGS = {
 		form_title_new_tresor: "Nouveau trésor",
 		form_title_new_recette: "Nouvelle recette",
 		form_title_new_user: "Nouveau compte",
+		// Form field labels
 		lbl_date: "Date",
 		form_titre: "Titre",
 		form_type: "Type",
@@ -293,9 +312,11 @@ const LANGS = {
 		form_role: "Rôle",
 		form_participants: "Participants (Ctrl+clic pour sélection multiple)",
 		form_mentions: "Personnes mentionnées",
+		// Role descriptions (user form)
 		role_lecteur_desc: "Lecteur — consultation uniquement",
 		role_editeur_desc: "Éditeur — peut ajouter/modifier",
 		role_admin_desc: "Administrateur — accès total",
+		// Photo / avatar
 		btn_add_link: "+ Ajouter un lien familial",
 		lien_conjoint: "Marié(e) avec",
 		lien_parent_a: "Est parent de",
@@ -315,17 +336,20 @@ const LANGS = {
 		lbl_download: "Télécharger",
 		ph_notif_email: "nouvelle@adresse.fr",
 		btn_create_account: "Créer le compte",
+		// Event type labels
 		evt_mariage: "Mariage",
 		evt_reunion: "Réunion",
 		evt_demenagement: "Déménagement",
 		evt_autre: "Autre",
 		warn_demenagement_lieu: "Lieu non renseigné — cet événement ne sera pas utilisé pour la carte.",
+		// Errors & validation
 		error_name_required: "Prénom requis",
 		error_title_required: "Titre requis",
 		error_title_content_required: "Titre et contenu requis",
 		error_no_photo: "Aucune photo sélectionnée",
 		error_select_file: "Sélectionnez un fichier",
-		toast_photos_added: "Photos ajoutées",
+		toast_photos_added: "Photos ajoutées" // Notifications
+		,
 		admin_notif: "Notifications par e-mail",
 		admin_notif_desc: "Liste des adresses à prévenir lors de modifications et d'anniversaires.",
 		notif_empty: "Aucune adresse configurée",
@@ -341,6 +365,7 @@ const LANGS = {
 		btn_reload: "Rafraîchir",
 		autologin_copy: "Générer un lien de connexion",
 		autologin_copied: "Lien copié dans le presse-papiers",
+		// Autos
 		lbl_et: "et",
 		arbre_all: "Tous les arbres",
 		lbl_arbres: "Arbres",
@@ -432,7 +457,33 @@ const LANGS = {
 		news_ajout_lien: "Nouveau lien de famille : {0}",
 		news_modification_lien: "Lien de famille mis à jour : {0}",
 		news_suppression_lien: "Lien de famille supprimé : {0}",
-		news_phrase_photo: "Nouvelle photo : {0}"
+		news_phrase_photo: "Nouvelle photo : {0}",
+		err_serveur: "Le serveur n’a pas répondu correctement. Réessayez plus tard.",
+		err_photo_trop_grosse: "Photo trop volumineuse",
+		err_popup: "Le navigateur a bloqué la nouvelle fenêtre. Autorisez les fenêtres pop-up pour ce site.",
+		err_pwd_court: "Le mot de passe doit avoir au moins 8 caractères",
+		err_pwd_differents: "Les deux nouveaux mots de passe sont différents",
+		pwd_confirm: "Confirmer le nouveau mot de passe",
+		nb_fichiers: "{0} fichier(s) — {1}",
+		unites_taille: "o Ko Mo",
+		fichier_supprime: "Supprimé : {0}",
+		lbl_delete: "Supprimer",
+		quality_date_copied: "✅ Date reportée",
+		quality_hidden_anec: "Anecdotes invisibles",
+		quality_hidden_anec_why: "Aucun participant dans aucun arbre",
+		lbl_element: "Élément",
+		dev_no_output: "(aucune sortie)",
+		act_ajout: "ajout",
+		act_modification: "modification",
+		act_suppression: "suppression",
+		type_personne: "personne",
+		type_evenement: "événement",
+		type_anecdote: "anecdote",
+		type_tresor: "trésor",
+		type_recette: "recette",
+		type_auto: "voiture",
+		type_lien: "lien",
+		type_vue: "page"
 	},
 	pt: {
 		nav_tree: "Árvore",
@@ -444,6 +495,7 @@ const LANGS = {
 		nav_timeline: "Cronologia",
 		nav_admin: "Admin",
 		nav_plus: "Mais",
+		// Site title & page headers
 		site_title: "Nossa Família",
 		h_membres: "Pessoas",
 		h_events: "Eventos",
@@ -700,6 +752,7 @@ const LANGS = {
 		gen_4: "A sua geração",
 		gen_5: "Filhos",
 		gen_6: "Netos",
+		// Form titles
 		form_title_new_person: "Nova pessoa",
 		form_title_edit: "Editar",
 		form_title_new_event: "Novo evento",
@@ -707,6 +760,7 @@ const LANGS = {
 		form_title_new_tresor: "Novo tesouro",
 		form_title_new_recette: "Nova receita",
 		form_title_new_user: "Nova conta",
+		// Form field labels
 		lbl_date: "Data",
 		form_titre: "Título",
 		form_type: "Tipo",
@@ -721,9 +775,11 @@ const LANGS = {
 		form_role: "Função",
 		form_participants: "Participantes (Ctrl+clique para seleção múltipla)",
 		form_mentions: "Pessoas mencionadas",
+		// Role descriptions (user form)
 		role_lecteur_desc: "Leitor — consulta apenas",
 		role_editeur_desc: "Editor — pode adicionar/modificar",
 		role_admin_desc: "Administrador — acesso total",
+		// Photo / avatar
 		btn_add_link: "+ Adicionar ligação familiar",
 		lien_conjoint: "Casado(a) com",
 		lien_parent_a: "É pai/mãe de",
@@ -743,17 +799,20 @@ const LANGS = {
 		lbl_download: "Baixar",
 		ph_notif_email: "novo@email.pt",
 		btn_create_account: "Criar conta",
+		// Event type labels
 		evt_mariage: "Casamento",
 		evt_reunion: "Reunião",
 		evt_demenagement: "Mudança",
 		evt_autre: "Outro",
 		warn_demenagement_lieu: "Local não preenchido — este evento não será usado para o mapa.",
+		// Errors & validation
 		error_name_required: "Primeiro nome obrigatório",
 		error_title_required: "Título obrigatório",
 		error_title_content_required: "Título e conteúdo obrigatórios",
 		error_no_photo: "Nenhuma foto selecionada",
 		error_select_file: "Selecione um ficheiro",
 		toast_photos_added: "Fotos adicionadas",
+		// Notifications
 		admin_notif: "Notificações por e-mail",
 		admin_notif_desc: "Lista de endereços a notificar quando forem feitas alterações e aniversários.",
 		notif_empty: "Nenhum endereço configurado",
@@ -769,6 +828,7 @@ const LANGS = {
 		btn_reload: "Atualizar",
 		autologin_copy: "Gerar link de acesso",
 		autologin_copied: "Link copiado para a área de transferência",
+		// Autos
 		lbl_et: "e",
 		arbre_all: "Todas as árvores",
 		lbl_arbres: "Árvores",
@@ -860,7 +920,33 @@ const LANGS = {
 		news_ajout_lien: "Novo laço familiar : {0}",
 		news_modification_lien: "Laço familiar atualizado : {0}",
 		news_suppression_lien: "Laço familiar removido : {0}",
-		news_phrase_photo: "Nova foto : {0}"
+		news_phrase_photo: "Nova foto : {0}",
+		err_serveur: "O servidor não respondeu corretamente. Tente mais tarde.",
+		err_photo_trop_grosse: "Foto demasiado grande",
+		err_popup: "O navegador bloqueou a nova janela. Autorize as janelas pop-up para este site.",
+		err_pwd_court: "A palavra-passe deve ter pelo menos 8 caracteres",
+		err_pwd_differents: "As duas novas palavras-passe são diferentes",
+		pwd_confirm: "Confirmar a nova palavra-passe",
+		nb_fichiers: "{0} ficheiro(s) — {1}",
+		unites_taille: "B KB MB",
+		fichier_supprime: "Eliminado : {0}",
+		lbl_delete: "Eliminar",
+		quality_date_copied: "✅ Data copiada",
+		quality_hidden_anec: "Anedotas invisíveis",
+		quality_hidden_anec_why: "Nenhum participante em nenhuma árvore",
+		lbl_element: "Elemento",
+		dev_no_output: "(sem resultado)",
+		act_ajout: "adição",
+		act_modification: "modificação",
+		act_suppression: "remoção",
+		type_personne: "pessoa",
+		type_evenement: "evento",
+		type_anecdote: "anedota",
+		type_tresor: "tesouro",
+		type_recette: "receita",
+		type_auto: "carro",
+		type_lien: "laço",
+		type_vue: "página"
 	},
 	en: {
 		nav_tree: "Tree",
@@ -1288,7 +1374,33 @@ const LANGS = {
 		news_ajout_lien: "New family link: {0}",
 		news_modification_lien: "Family link updated: {0}",
 		news_suppression_lien: "Family link removed: {0}",
-		news_phrase_photo: "New photo: {0}"
+		news_phrase_photo: "New photo: {0}",
+		err_serveur: "The server did not respond correctly. Try again later.",
+		err_photo_trop_grosse: "Photo too large",
+		err_popup: "The browser blocked the new window. Allow pop-ups for this site.",
+		err_pwd_court: "The password must have at least 8 characters",
+		err_pwd_differents: "The two new passwords are different",
+		pwd_confirm: "Confirm new password",
+		nb_fichiers: "{0} file(s) — {1}",
+		unites_taille: "B KB MB",
+		fichier_supprime: "Deleted: {0}",
+		lbl_delete: "Delete",
+		quality_date_copied: "✅ Date copied",
+		quality_hidden_anec: "Hidden anecdotes",
+		quality_hidden_anec_why: "No participant in any tree",
+		lbl_element: "Item",
+		dev_no_output: "(no output)",
+		act_ajout: "added",
+		act_modification: "modified",
+		act_suppression: "deleted",
+		type_personne: "person",
+		type_evenement: "event",
+		type_anecdote: "anecdote",
+		type_tresor: "treasure",
+		type_recette: "recipe",
+		type_auto: "car",
+		type_lien: "link",
+		type_vue: "page"
 	},
 	de: {
 		nav_tree: "Stammbaum",
@@ -1716,7 +1828,33 @@ const LANGS = {
 		news_ajout_lien: "Neue Familienverbindung: {0}",
 		news_modification_lien: "Familienverbindung aktualisiert: {0}",
 		news_suppression_lien: "Familienverbindung entfernt: {0}",
-		news_phrase_photo: "Neues Foto: {0}"
+		news_phrase_photo: "Neues Foto: {0}",
+		err_serveur: "Der Server hat nicht richtig geantwortet. Bitte später erneut versuchen.",
+		err_photo_trop_grosse: "Foto zu groß",
+		err_popup: "Der Browser hat das neue Fenster blockiert. Pop-ups für diese Website erlauben.",
+		err_pwd_court: "Das Passwort muss mindestens 8 Zeichen lang sein",
+		err_pwd_differents: "Die beiden neuen Passwörter sind verschieden",
+		pwd_confirm: "Neues Passwort bestätigen",
+		nb_fichiers: "{0} Datei(en) — {1}",
+		unites_taille: "B KB MB",
+		fichier_supprime: "Gelöscht: {0}",
+		lbl_delete: "Löschen",
+		quality_date_copied: "✅ Datum übernommen",
+		quality_hidden_anec: "Unsichtbare Anekdoten",
+		quality_hidden_anec_why: "Kein Teilnehmer in einem Stammbaum",
+		lbl_element: "Element",
+		dev_no_output: "(keine Ausgabe)",
+		act_ajout: "hinzugefügt",
+		act_modification: "geändert",
+		act_suppression: "gelöscht",
+		type_personne: "Person",
+		type_evenement: "Ereignis",
+		type_anecdote: "Anekdote",
+		type_tresor: "Schatz",
+		type_recette: "Rezept",
+		type_auto: "Auto",
+		type_lien: "Verbindung",
+		type_vue: "Seite"
 	},
 	fa: {
 		nav_tree: "درخت",
@@ -2144,7 +2282,33 @@ const LANGS = {
 		news_ajout_lien: "پیوند خانوادگی جدید : {0}",
 		news_modification_lien: "پیوند خانوادگی به‌روزرسانی شد : {0}",
 		news_suppression_lien: "پیوند خانوادگی حذف شد : {0}",
-		news_phrase_photo: "عکس جدید : {0}"
+		news_phrase_photo: "عکس جدید : {0}",
+		err_serveur: "سرور به‌درستی پاسخ نداد. بعداً دوباره امتحان کنید.",
+		err_photo_trop_grosse: "حجم عکس خیلی زیاد است",
+		err_popup: "مرورگر پنجره جدید را مسدود کرد. پنجره‌های بازشو را برای این سایت مجاز کنید.",
+		err_pwd_court: "رمز عبور باید حداقل ۸ نویسه باشد",
+		err_pwd_differents: "دو رمز عبور جدید یکسان نیستند",
+		pwd_confirm: "تأیید رمز عبور جدید",
+		nb_fichiers: "{0} فایل — {1}",
+		unites_taille: "B KB MB",
+		fichier_supprime: "حذف شد : {0}",
+		lbl_delete: "حذف",
+		quality_date_copied: "✅ تاریخ منتقل شد",
+		quality_hidden_anec: "خاطرات پنهان",
+		quality_hidden_anec_why: "هیچ شرکت‌کننده‌ای در هیچ درختی نیست",
+		lbl_element: "مورد",
+		dev_no_output: "(بدون خروجی)",
+		act_ajout: "افزودن",
+		act_modification: "ویرایش",
+		act_suppression: "حذف",
+		type_personne: "شخص",
+		type_evenement: "رویداد",
+		type_anecdote: "خاطره",
+		type_tresor: "گنج",
+		type_recette: "دستور پخت",
+		type_auto: "خودرو",
+		type_lien: "پیوند",
+		type_vue: "صفحه"
 	},
 	ht: {
 		nav_tree: "Pyebwa",
@@ -2572,7 +2736,33 @@ const LANGS = {
 		news_ajout_lien: "Nouvo lyen fanmi : {0}",
 		news_modification_lien: "Lyen fanmi aktualize : {0}",
 		news_suppression_lien: "Lyen fanmi retire : {0}",
-		news_phrase_photo: "Nouvo foto : {0}"
+		news_phrase_photo: "Nouvo foto : {0}",
+		err_serveur: "Sèvè a pa reponn kòrèkteman. Eseye ankò pita.",
+		err_photo_trop_grosse: "Foto a twò gwo",
+		err_popup: "Navigatè a bloke nouvo fenèt la. Otorize fenèt pop-up pou sit sa a.",
+		err_pwd_court: "Modpas la dwe gen omwen 8 karaktè",
+		err_pwd_differents: "De nouvo modpas yo pa menm",
+		pwd_confirm: "Konfime nouvo modpas la",
+		nb_fichiers: "{0} fichye — {1}",
+		unites_taille: "B KB MB",
+		fichier_supprime: "Efase : {0}",
+		lbl_delete: "Efase",
+		quality_date_copied: "✅ Dat kopye",
+		quality_hidden_anec: "Anèkdòt envizib",
+		quality_hidden_anec_why: "Okenn patisipan nan okenn pyebwa",
+		lbl_element: "Eleman",
+		dev_no_output: "(pa gen rezilta)",
+		act_ajout: "ajou",
+		act_modification: "modifikasyon",
+		act_suppression: "efasman",
+		type_personne: "moun",
+		type_evenement: "evènman",
+		type_anecdote: "anèkdòt",
+		type_tresor: "trezò",
+		type_recette: "resèt",
+		type_auto: "otomobil",
+		type_lien: "lyen",
+		type_vue: "paj"
 	},
 	es: {
 		nav_tree: "Árbol",
@@ -3000,7 +3190,33 @@ const LANGS = {
 		news_ajout_lien: "Nuevo vínculo familiar: {0}",
 		news_modification_lien: "Vínculo familiar actualizado: {0}",
 		news_suppression_lien: "Vínculo familiar eliminado: {0}",
-		news_phrase_photo: "Nueva foto: {0}"
+		news_phrase_photo: "Nueva foto: {0}",
+		err_serveur: "El servidor no respondió correctamente. Inténtelo más tarde.",
+		err_photo_trop_grosse: "Foto demasiado grande",
+		err_popup: "El navegador ha bloqueado la nueva ventana. Permita las ventanas emergentes para este sitio.",
+		err_pwd_court: "La contraseña debe tener al menos 8 caracteres",
+		err_pwd_differents: "Las dos contraseñas nuevas son diferentes",
+		pwd_confirm: "Confirmar la nueva contraseña",
+		nb_fichiers: "{0} archivo(s) — {1}",
+		unites_taille: "B KB MB",
+		fichier_supprime: "Eliminado: {0}",
+		lbl_delete: "Eliminar",
+		quality_date_copied: "✅ Fecha copiada",
+		quality_hidden_anec: "Anécdotas invisibles",
+		quality_hidden_anec_why: "Ningún participante en ningún árbol",
+		lbl_element: "Elemento",
+		dev_no_output: "(sin resultado)",
+		act_ajout: "añadido",
+		act_modification: "modificación",
+		act_suppression: "eliminación",
+		type_personne: "persona",
+		type_evenement: "evento",
+		type_anecdote: "anécdota",
+		type_tresor: "tesoro",
+		type_recette: "receta",
+		type_auto: "coche",
+		type_lien: "vínculo",
+		type_vue: "página"
 	},
 	it: {
 		nav_tree: "Albero",
@@ -3428,7 +3644,33 @@ const LANGS = {
 		news_ajout_lien: "Nuovo legame familiare: {0}",
 		news_modification_lien: "Legame familiare aggiornato: {0}",
 		news_suppression_lien: "Legame familiare rimosso: {0}",
-		news_phrase_photo: "Nuova foto: {0}"
+		news_phrase_photo: "Nuova foto: {0}",
+		err_serveur: "Il server non ha risposto correttamente. Riprovare più tardi.",
+		err_photo_trop_grosse: "Foto troppo grande",
+		err_popup: "Il browser ha bloccato la nuova finestra. Autorizzare i pop-up per questo sito.",
+		err_pwd_court: "La password deve avere almeno 8 caratteri",
+		err_pwd_differents: "Le due nuove password sono diverse",
+		pwd_confirm: "Conferma la nuova password",
+		nb_fichiers: "{0} file — {1}",
+		unites_taille: "B KB MB",
+		fichier_supprime: "Eliminato: {0}",
+		lbl_delete: "Elimina",
+		quality_date_copied: "✅ Data copiata",
+		quality_hidden_anec: "Aneddoti invisibili",
+		quality_hidden_anec_why: "Nessun partecipante in nessun albero",
+		lbl_element: "Elemento",
+		dev_no_output: "(nessun risultato)",
+		act_ajout: "aggiunta",
+		act_modification: "modifica",
+		act_suppression: "eliminazione",
+		type_personne: "persona",
+		type_evenement: "evento",
+		type_anecdote: "aneddoto",
+		type_tresor: "tesoro",
+		type_recette: "ricetta",
+		type_auto: "auto",
+		type_lien: "legame",
+		type_vue: "pagina"
 	},
 	el: {
 		nav_tree: "Δέντρο",
@@ -3856,7 +4098,33 @@ const LANGS = {
 		news_ajout_lien: "Νέος οικογενειακός δεσμός: {0}",
 		news_modification_lien: "Οικογενειακός δεσμός ενημερώθηκε: {0}",
 		news_suppression_lien: "Οικογενειακός δεσμός διαγράφηκε: {0}",
-		news_phrase_photo: "Νέα φωτογραφία: {0}"
+		news_phrase_photo: "Νέα φωτογραφία: {0}",
+		err_serveur: "Ο διακομιστής δεν απάντησε σωστά. Δοκιμάστε ξανά αργότερα.",
+		err_photo_trop_grosse: "Η φωτογραφία είναι πολύ μεγάλη",
+		err_popup: "Το πρόγραμμα περιήγησης απέκλεισε το νέο παράθυρο. Επιτρέψτε τα αναδυόμενα παράθυρα για αυτόν τον ιστότοπο.",
+		err_pwd_court: "Ο κωδικός πρέπει να έχει τουλάχιστον 8 χαρακτήρες",
+		err_pwd_differents: "Οι δύο νέοι κωδικοί είναι διαφορετικοί",
+		pwd_confirm: "Επιβεβαίωση νέου κωδικού",
+		nb_fichiers: "{0} αρχείο(α) — {1}",
+		unites_taille: "B KB MB",
+		fichier_supprime: "Διαγράφηκε: {0}",
+		lbl_delete: "Διαγραφή",
+		quality_date_copied: "✅ Η ημερομηνία αντιγράφηκε",
+		quality_hidden_anec: "Κρυφά ανέκδοτα",
+		quality_hidden_anec_why: "Κανένας συμμετέχων σε κανένα δέντρο",
+		lbl_element: "Στοιχείο",
+		dev_no_output: "(χωρίς αποτέλεσμα)",
+		act_ajout: "προσθήκη",
+		act_modification: "τροποποίηση",
+		act_suppression: "διαγραφή",
+		type_personne: "πρόσωπο",
+		type_evenement: "γεγονός",
+		type_anecdote: "ανέκδοτο",
+		type_tresor: "θησαυρός",
+		type_recette: "συνταγή",
+		type_auto: "αυτοκίνητο",
+		type_lien: "δεσμός",
+		type_vue: "σελίδα"
 	}
 };
 let currentLang = localStorage.getItem("lang") || "fr";
@@ -3867,6 +4135,11 @@ function evtLabel(type) {
 	const k = "evt_" + type;
 	const v = T(k);
 	return v !== k ? v : T("evt_autre");
+}
+// Texte d'une valeur enregistrée en base (« act_ajout », « type_personne »…), ou la valeur elle-même
+function libelle(prefixe, valeur) {
+	const k = prefixe + valeur, v = T(k);
+	return v !== k ? v : valeur !== null && valeur !== void 0 ? valeur : "";
 }
 const LANG_META = {
 	fr: {
@@ -4086,6 +4359,7 @@ function applyLang() {
 		"lbl-import-json": "import_json",
 		"lbl-pwd-old": "pwd_old",
 		"lbl-pwd-new": "pwd_new",
+		"lbl-pwd-confirm": "pwd_confirm",
 		"btn-pwd-save": "pwd_save",
 		"btn-import-ged": "btn_import_ged",
 		"btn-import-json": "btn_import_json",
@@ -4175,12 +4449,13 @@ function _resizeAuthorPicker() {
 	var _sel$options$sel$sele;
 	const sel = document.getElementById("author-picker");
 	if (!sel) return;
-	const text = ((_sel$options$sel$sele = sel.options[sel.selectedIndex]) === null || _sel$options$sel$sele === void 0 ? void 0 : _sel$options$sel$sele.text) || "Mon prénom";
+	const text = ((_sel$options$sel$sele = sel.options[sel.selectedIndex]) === null || _sel$options$sel$sele === void 0 ? void 0 : _sel$options$sel$sele.text) || T("author_placeholder");
 	const span = document.createElement("span");
 	span.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font-family:\"DM Sans\",sans-serif;font-size:.8rem;";
 	span.textContent = text;
 	document.body.appendChild(span);
 	sel.style.width = span.offsetWidth + 38 + "px";
+	// +38 pour flèche + padding
 	document.body.removeChild(span);
 }
 const GEN_LABELS = () => [

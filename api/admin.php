@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../lib/photos.php';
 
 $action = $_GET['action'] ?? '';
 
@@ -17,8 +18,7 @@ if ($action === 'orphan_files' && method_is('GET')) {
     // Collect every path referenced in the DB
     $referenced = [];
     // Toutes les tables de photos : en oublier une ferait proposer la suppression de fichiers utilisés
-    $tables = ['photos', 'anecdote_photos', 'evenement_photos', 'auto_photos', 'tresor_photos', 'recette_photos'];
-    foreach ($tables as $table) {
+    foreach (PHOTO_SOURCES as [$table]) {
         foreach ($db->query("SELECT chemin, chemin_thumb FROM $table")->fetchAll() as $row) {
             if ($row['chemin'])       $referenced[$row['chemin']]       = true;
             if ($row['chemin_thumb']) $referenced[$row['chemin_thumb']] = true;
@@ -52,10 +52,8 @@ if ($action === 'orphan_files' && method_is('GET')) {
 if ($action === 'delete_file' && method_is('DELETE')) {
     $path = trim(body()['path'] ?? '');
 
-    // Strict validation: must be inside uploads/, no directory traversal
-    if (!preg_match('#^uploads/(thumbs/)?[^/]+$#', $path)) {
-        json_error('Chemin invalide');
-    }
+    if (!photo_chemin_valide($path)) json_error('Chemin invalide');
+    if (photo_fichier_utilise(pdo(), $path)) json_error('Ce fichier est utilisé par une photo', 409);
 
     $abs = __DIR__ . '/../' . $path;
     if (!is_file($abs)) json_error('Fichier introuvable', 404);
@@ -66,9 +64,9 @@ if ($action === 'delete_file' && method_is('DELETE')) {
 
 // ── GET logs ─────────────────────────────────────────────────────────────────
 if ($action === 'logs' && method_is('GET')) {
-    $limit  = min((int)($_GET['limit']  ?? 50), 200);
+    $limit  = max(1, min((int)($_GET['limit'] ?? 50), 200));
     $offset = max((int)($_GET['offset'] ?? 0),  0);
-    $st = pdo()->prepare('SELECT * FROM modification_log ORDER BY created_at DESC LIMIT ? OFFSET ?');
+    $st = pdo()->prepare('SELECT * FROM modification_log ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?');
     $st->execute([$limit, $offset]);
     json_out($st->fetchAll());
 }

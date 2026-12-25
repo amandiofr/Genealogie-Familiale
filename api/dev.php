@@ -6,6 +6,7 @@ $action = $_GET['action'] ?? '';
 
 // ── Exécution immédiate du cron de notification ───────────────────────────────
 if ($action === 'run_cron' && method_is('POST')) {
+    $GLOBALS['_CRON_INTERNE'] = true; // demandé par un admin connecté : pas de token
     $GLOBALS['_CRON_DRY_RUN'] = !empty($_GET['dry']);
     ob_start();
     require __DIR__ . '/notify_cron.php';

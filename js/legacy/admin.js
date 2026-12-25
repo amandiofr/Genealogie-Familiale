@@ -47,15 +47,7 @@ async function saveUserArbres(userId) {
 	const arbres = Array.from(checks).filter((c) => c.checked).map((c) => c.value);
 	try {
 		var _document$querySelect;
-		// PUT minimal : seulement les arbres (pas de nom/email/role)
-		const u = await api("GET", "api/utilisateurs.php");
-		const user = u.find((x) => x.id === userId);
-		await api("PUT", `api/utilisateurs.php?id=${userId}`, {
-			nom: user.nom,
-			email: user.email,
-			role: user.role,
-			arbres
-		});
+		await api("PUT", `api/utilisateurs.php?id=${userId}`, { arbres });
 		(_document$querySelect = document.querySelector(".arbre-assign-panel")) === null || _document$querySelect === void 0 ? void 0 : _document$querySelect.remove();
 		loadUsers();
 		toast(T("toast_arbres_saved"));
@@ -118,15 +110,29 @@ async function deleteUser(id, role) {
 	}
 }
 async function changePassword() {
-	const body = {
-		ancien: document.getElementById("pwd-old").value,
-		nouveau: document.getElementById("pwd-new").value
-	};
+	const champs = [
+		"pwd-old",
+		"pwd-new",
+		"pwd-confirm"
+	].map((id) => document.getElementById(id));
+	const [ancien, nouveau, confirmation] = champs.map((c) => c.value);
+	if (nouveau.length < 8) {
+		toast(T("err_pwd_court"), "error");
+		return;
+	}
+	if (nouveau !== confirmation) {
+		toast(T("err_pwd_differents"), "error");
+		return;
+	}
 	try {
-		await api("PUT", "api/auth.php?action=password", body);
+		await api("PUT", "api/auth.php?action=password", {
+			ancien,
+			nouveau
+		});
 		toast(T("toast_pwd"));
-		document.getElementById("pwd-old").value = "";
-		document.getElementById("pwd-new").value = "";
+		champs.forEach((c) => {
+			c.value = "";
+		});
 	} catch (e) {
 		toast(e.message, "error");
 	}
@@ -160,15 +166,26 @@ async function loadNotifEmails() {
         ${checks ? `<div style="width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .6rem;padding:.25rem .1rem;">
           <span style="font-size:.72rem;color:var(--ink3);">${T("notif_arbres_label")}</span>
           ${checks}
+          <span style="font-size:.72rem;color:var(--ink3);">${T("notif_arbres_hint")}</span>
         </div>` : ""}
       </div>`;
 		}).join("");
-	} catch (e) {}
+	} catch (e) {
+		/* tables pas encore créées → silencieux */
+	}
 }
 async function _saveNotifArbres(emailId) {
 	try {
-		const checks = document.querySelectorAll(`.notif-arbre-check[data-email="${emailId}"]`);
-		const arbres = [...checks].filter((c) => c.checked).map((c) => c.dataset.arbre);
+		const checks = [...document.querySelectorAll(`.notif-arbre-check[data-email="${emailId}"]`)];
+		let arbres = checks.filter((c) => c.checked).map((c) => c.dataset.arbre);
+		// Aucun coché = tous : les cases le montrent. Tous cochés = liste vide, pour suivre aussi les futurs arbres.
+		if (!arbres.length) {
+			checks.forEach((c) => {
+				c.checked = true;
+			});
+			toast(T("notif_arbres_hint"), "info");
+		}
+		if (arbres.length === checks.length) arbres = [];
 		await api("PUT", `api/notifications.php?id=${emailId}`, { arbres });
 	} catch (e) {
 		toast(e.message, "error");
@@ -229,7 +246,7 @@ async function importFile(type) {
 // ══════════════════════════════════════════════════════════════
 async function loadModificationLog(offset = 0) {
 	const el = document.getElementById("mod-log-result");
-	if (offset === 0) el.innerHTML = "<p style=\"font-size:.8rem;color:var(--ink3);\">Chargement…</p>";
+	if (offset === 0) el.innerHTML = `<p style="font-size:.8rem;color:var(--ink3);">${T("news_loading")}</p>`;
 	try {
 		const logs = await api("GET", `api/admin.php?action=logs&limit=50&offset=${offset}`);
 		if (offset === 0 && !logs.length) {
@@ -247,10 +264,11 @@ async function loadModificationLog(offset = 0) {
 			anecdote: "anecdote",
 			tresor: "tresor",
 			recette: "recette",
-			auto: "auto"
+			auto: "auto",
+			lien: "person"
 		};
 		const rows = logs.map((l) => {
-			var _actionColor$l$action, _l$action, _l$type, _l$description, _l$created_at$replace, _l$created_at;
+			var _actionColor$l$action, _l$description, _l$created_at$replace, _l$created_at;
 			const hash = hashMap[l.type];
 			const clickable = hash && l.object_id;
 			const isDeleted = l.action === "suppression";
@@ -258,9 +276,9 @@ async function loadModificationLog(offset = 0) {
 			const cursor = clickable ? "cursor:pointer;" : "";
 			return `
       <div ${onclick} style="${cursor}padding:.5rem 0;border-bottom:1px solid var(--border);font-size:.78rem;line-height:1.6;display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .4rem;">
-        <span style="padding:1px 6px;border-radius:10px;color:#fff;background:${(_actionColor$l$action = actionColor[l.action]) !== null && _actionColor$l$action !== void 0 ? _actionColor$l$action : "#888"};">${encodeHTML((_l$action = l.action) !== null && _l$action !== void 0 ? _l$action : "")}</span>
+        <span style="padding:1px 6px;border-radius:10px;color:#fff;background:${(_actionColor$l$action = actionColor[l.action]) !== null && _actionColor$l$action !== void 0 ? _actionColor$l$action : "#888"};">${encodeHTML(libelle("act_", l.action))}</span>
         ${l.auteur ? `<span style="font-weight:500;color:var(--ink2);">${encodeHTML(l.auteur)}</span>` : ""}
-        <span style="padding:1px 6px;border-radius:10px;background:var(--bg2);color:var(--ink2);">${encodeHTML((_l$type = l.type) !== null && _l$type !== void 0 ? _l$type : "")}</span>
+        <span style="padding:1px 6px;border-radius:10px;background:var(--bg2);color:var(--ink2);">${encodeHTML(libelle("type_", l.type))}</span>
         <span style="color:var(--ink);word-break:break-word;">${encodeHTML((_l$description = l.description) !== null && _l$description !== void 0 ? _l$description : "")}</span>
         <span style="color:var(--ink3);white-space:nowrap;margin-left:auto;">${(_l$created_at$replace = (_l$created_at = l.created_at) === null || _l$created_at === void 0 ? void 0 : _l$created_at.replace("T", " ").slice(0, 16)) !== null && _l$created_at$replace !== void 0 ? _l$created_at$replace : ""}</span>
       </div>`;
@@ -288,7 +306,7 @@ async function loadAccessLog(offset = 0) {
 	const el = document.getElementById("access-log-result");
 	if (offset === 0) {
 		_accessLogs = [];
-		el.innerHTML = "<p style=\"font-size:.8rem;color:var(--ink3);\">Chargement…</p>";
+		el.innerHTML = `<p style="font-size:.8rem;color:var(--ink3);">${T("news_loading")}</p>`;
 	}
 	try {
 		const logs = await api("GET", `api/access_log.php?limit=100&offset=${offset}`);
@@ -338,22 +356,22 @@ async function loadAccessLog(offset = 0) {
 			const elemCell = l.elements.map((e) => encodeHTML(e)).join(", ");
 			return `
       <tr style="font-size:.78rem;line-height:1.6;">
-        <td data-label="Date" style="color:var(--ink3);white-space:nowrap;padding:.35rem .5rem;">${(_l$created_at$replace2 = (_l$created_at3 = l.created_at) === null || _l$created_at3 === void 0 ? void 0 : _l$created_at3.replace("T", " ").slice(0, 16)) !== null && _l$created_at$replace2 !== void 0 ? _l$created_at$replace2 : ""}</td>
+        <td data-label="${T("lbl_date")}" style="color:var(--ink3);white-space:nowrap;padding:.35rem .5rem;">${(_l$created_at$replace2 = (_l$created_at3 = l.created_at) === null || _l$created_at3 === void 0 ? void 0 : _l$created_at3.replace("T", " ").slice(0, 16)) !== null && _l$created_at$replace2 !== void 0 ? _l$created_at$replace2 : ""}</td>
         <td data-label="IP" style="padding:.35rem .5rem;">${ipLink}</td>
-        <td data-label="Nom" style="font-weight:500;color:var(--ink2);padding:.35rem .5rem;">${encodeHTML((_l$nom = l.nom) !== null && _l$nom !== void 0 ? _l$nom : "—")}</td>
-        <td data-label="Login" style="color:var(--ink3);font-size:.72rem;padding:.35rem .5rem;">${encodeHTML((_l$login = l.login) !== null && _l$login !== void 0 ? _l$login : "")}</td>
-        <td data-label="Type" style="padding:.35rem .5rem;"><span style="padding:1px 6px;border-radius:10px;background:${(_typeColor$l$type = typeColor[l.type]) !== null && _typeColor$l$type !== void 0 ? _typeColor$l$type : "#888"};color:#fff;">${encodeHTML(l.type)}</span></td>
-        <td data-label="Élément" style="color:var(--ink);word-break:break-word;padding:.35rem .5rem;">${elemCell}</td>
+        <td data-label="${T("form_nom")}" style="font-weight:500;color:var(--ink2);padding:.35rem .5rem;">${encodeHTML((_l$nom = l.nom) !== null && _l$nom !== void 0 ? _l$nom : "—")}</td>
+        <td data-label="${T("form_email")}" style="color:var(--ink3);font-size:.72rem;padding:.35rem .5rem;">${encodeHTML((_l$login = l.login) !== null && _l$login !== void 0 ? _l$login : "")}</td>
+        <td data-label="${T("form_type")}" style="padding:.35rem .5rem;"><span style="padding:1px 6px;border-radius:10px;background:${(_typeColor$l$type = typeColor[l.type]) !== null && _typeColor$l$type !== void 0 ? _typeColor$l$type : "#888"};color:#fff;">${encodeHTML(libelle("type_", l.type))}</span></td>
+        <td data-label="${T("lbl_element")}" style="color:var(--ink);word-break:break-word;padding:.35rem .5rem;">${elemCell}</td>
       </tr>`;
 		}).join("");
 		const tableWrap = `<table id="access-log-rows" class="access-log-table" style="width:100%;border-collapse:collapse;">
       <thead><tr style="font-size:.72rem;color:var(--ink3);border-bottom:2px solid var(--border);">
-        <th style="text-align:left;padding:.25rem .5rem;font-weight:600;">Date</th>
+        <th style="text-align:left;padding:.25rem .5rem;font-weight:600;">${T("lbl_date")}</th>
         <th style="text-align:left;padding:.25rem .5rem;font-weight:600;">IP</th>
-        <th style="text-align:left;padding:.25rem .5rem;font-weight:600;">Nom</th>
-        <th style="text-align:left;padding:.25rem .5rem;font-weight:600;">Login</th>
-        <th style="text-align:left;padding:.25rem .5rem;font-weight:600;">Type</th>
-        <th style="text-align:left;padding:.25rem .5rem;font-weight:600;">Élément</th>
+        <th style="text-align:left;padding:.25rem .5rem;font-weight:600;">${T("form_nom")}</th>
+        <th style="text-align:left;padding:.25rem .5rem;font-weight:600;">${T("form_email")}</th>
+        <th style="text-align:left;padding:.25rem .5rem;font-weight:600;">${T("form_type")}</th>
+        <th style="text-align:left;padding:.25rem .5rem;font-weight:600;">${T("lbl_element")}</th>
       </tr></thead>
       <tbody style="border-bottom:1px solid var(--border);">${rows}</tbody>
     </table>`;
@@ -369,6 +387,10 @@ async function loadAccessLog(offset = 0) {
 // ══════════════════════════════════════════════════════════════
 //  FICHIERS ORPHELINS
 // ══════════════════════════════════════════════════════════════
+function fmtTaille(n) {
+	const [o, ko, mo] = T("unites_taille").split(" ");
+	return n < 1024 ? `${n} ${o}` : n < 1048576 ? `${Math.round(n / 1024)} ${ko}` : `${(n / 1048576).toFixed(1)} ${mo}`;
+}
 async function scanOrphanFiles() {
 	const btn = document.getElementById("btn-scan-orphans");
 	const el = document.getElementById("orphan-files-result");
@@ -380,39 +402,51 @@ async function scanOrphanFiles() {
 			el.innerHTML = `<p style="font-size:.8rem;color:var(--ink3);font-style:italic;">${T("admin_orphans_none")}</p>`;
 			return;
 		}
-		const fmt = (n) => n < 1024 ? n + " o" : n < 1048576 ? Math.round(n / 1024) + " Ko" : (n / 1048576).toFixed(1) + " Mo";
 		el.innerHTML = `
-      <p style="font-size:.8rem;margin-bottom:.7rem;">${d.orphans.length} fichier(s) — ${fmt(d.total_size)} au total</p>
+      <p style="font-size:.8rem;margin-bottom:.7rem;">${T("nb_fichiers").replace("{0}", d.orphans.length).replace("{1}", fmtTaille(d.total_size))}</p>
       <div id="orphan-list" style="display:flex;flex-direction:column;gap:.4rem;margin-bottom:.8rem;">
         ${d.orphans.map((f) => `
           <div class="user-row orphan-row" data-path="${encodeHTML(f.path)}">
             <img src="${encodeHTML(f.path)}" loading="lazy" style="width:40px;height:40px;object-fit:cover;border-radius:4px;flex-shrink:0;" onerror="this.style.display='none'">
             <div style="flex:1;min-width:0;">
               <div style="font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${encodeHTML(f.path.split("/").pop())}</div>
-              <div style="font-size:.72rem;color:var(--ink3);">${fmt(f.size)}</div>
+              <div style="font-size:.72rem;color:var(--ink3);">${fmtTaille(f.size)}</div>
             </div>
-            <button class="btn-sm orphan-del-btn" data-path="${encodeHTML(f.path)}" title="Supprimer">🗑</button>
+            <button class="btn-sm orphan-del-btn" data-path="${encodeHTML(f.path)}" title="${T("lbl_delete")}">🗑</button>
           </div>`).join("")}
       </div>
       <button class="btn-secondary" id="btn-delete-all-orphans" style="font-size:.78rem;color:#c44;border-color:#c44;">
-        ${T("admin_orphans_delete_all")} (${fmt(d.total_size)})
+        ${T("admin_orphans_delete_all")} (${fmtTaille(d.total_size)})
       </button>`;
 		document.getElementById("orphan-list").addEventListener("click", async (e) => {
 			const btn = e.target.closest(".orphan-del-btn");
 			if (!btn) return;
-			await _deleteOrphan(btn.dataset.path);
+			try {
+				await _deleteOrphan(btn.dataset.path);
+			} catch (err) {
+				toast(err.message, "error");
+				return;
+			}
 			btn.closest(".orphan-row").remove();
-			if (!document.querySelector(".orphan-row")) el.innerHTML = `<p style="font-size:.8rem;color:var(--ink3);font-style:italic;">Aucun fichier orphelin.</p>`;
+			if (!document.querySelector(".orphan-row")) el.innerHTML = `<p style="font-size:.8rem;color:var(--ink3);font-style:italic;">${T("admin_orphans_none")}</p>`;
 		});
 		document.getElementById("btn-delete-all-orphans").addEventListener("click", async () => {
 			if (!confirm(T("admin_orphans_confirm"))) return;
 			const rows = [...document.querySelectorAll(".orphan-row")];
+			let erreur = null;
 			for (const row of rows) {
 				try {
 					await _deleteOrphan(row.dataset.path);
 					row.remove();
-				} catch {}
+				} catch (err) {
+					erreur = err;
+				}
 			}
+			if (erreur) {
+				toast(erreur.message, "error");
+				return;
+			}
+			// les fichiers restants restent affichés
 			el.innerHTML = `<p style="font-size:.8rem;color:var(--ink3);font-style:italic;">${T("admin_orphans_none")}</p>`;
 			toast(T("admin_orphans_deleted"));
 		});
@@ -425,7 +459,7 @@ async function scanOrphanFiles() {
 }
 async function _deleteOrphan(path) {
 	await api("DELETE", "api/admin.php?action=delete_file", { path });
-	toast("Supprimé : " + path.split("/").pop());
+	toast(T("fichier_supprime").replace("{0}", () => path.split("/").pop()));
 }
 // ══════════════════════════════════════════════════════════════
 //  CONTRÔLE QUALITÉ
@@ -441,7 +475,7 @@ async function copyMarriageDate(lienId, personId, date) {
 			date_fin: (lien === null || lien === void 0 ? void 0 : lien.date_fin) || null,
 			notes: (lien === null || lien === void 0 ? void 0 : lien.notes) || null
 		});
-		toast("✅ Date reportée");
+		toast(T("quality_date_copied"));
 		loadQualityCheck();
 	} catch (e) {
 		toast(e.message, "error");
@@ -525,10 +559,10 @@ async function loadQualityCheck() {
 		// ── Anecdotes invisibles (aucun participant membre direct d'un arbre) ──
 		const allAnec = await api("GET", "api/anecdotes.php");
 		const invisibles = allAnec.filter((a) => a.personne_ids.length > 0 && !a.personne_ids.some((id) => _isDirectInAnyTree(id))).sort(_alpha("titre"));
-		html += _section("Anecdotes invisibles", invisibles, (a) => `<div class="user-row" style="cursor:pointer;" onclick="openAnecdote(${a.id})">
+		html += _section(T("quality_hidden_anec"), invisibles, (a) => `<div class="user-row" style="cursor:pointer;" onclick="openAnecdote(${a.id})">
         <div style="flex:1;">
           <div style="font-size:.85rem;font-weight:500;">📖 ${encodeHTML(a.titre)}</div>
-          <div style="font-size:.72rem;color:#b45309;">Aucun participant dans aucun arbre</div>
+          <div style="font-size:.72rem;color:#b45309;">${T("quality_hidden_anec_why")}</div>
         </div>
         <span style="font-size:.7rem;color:var(--ink3);">→</span>
       </div>`);
@@ -562,6 +596,7 @@ function closeOverlay(id) {
 // Z-index dynamique : le dernier ouvert est devant
 const _Z_FRONT = 310, _Z_BACK = 298;
 function _lbBringFront(who) {
+	// 'lightbox' | 'overlay'
 	const lb = document.getElementById("lightbox");
 	const ov = document.getElementById("modal-person-view-overlay");
 	lb.style.zIndex = who === "lightbox" ? _Z_FRONT : _Z_BACK;
@@ -615,6 +650,7 @@ function _lbOpenPersonFromTag(personId) {
 }
 let _lbGallery = [], _lbIdx = 0;
 let _lbGalleryMeta = [];
+// parallel: [{photoId, source}] or null per entry
 let _lbTagMode = false, _lbTags = [], _lbNavAnimating = false;
 let _lbGhostGuard = false;
 function _lbSetGhostGuard() {
@@ -898,11 +934,13 @@ function closeLightboxAll() {
 		_pinchMidX = (t0.clientX + t1.clientX) / 2;
 		_pinchMidY = (t0.clientY + t1.clientY) / 2;
 		_lbNaturalRect = null;
+		// force fresh measurement each pinch
 		_lbNaturalRect = _lbGetNaturalRect();
 	}, { passive: false });
 	lb.addEventListener("touchmove", (e) => {
 		if (!_pinching && !_lbZoomed && e.touches.length === 1) {
 			if (_lbTagMode) return;
+			// bloquer swipe 1 doigt en mode tag
 			const dx = e.touches[0].clientX - _swipeStartX;
 			const dy = e.touches[0].clientY - _swipeStartY;
 			if (!_swipeDir) {
@@ -1171,6 +1209,7 @@ function lbToggleTagMode() {
 		const titleEl = document.getElementById("lb-title");
 		if (titleEl) titleEl.style.bottom = "";
 		_lbRenderTags();
+		// met à jour delete buttons + repositionne overlay
 	}
 }
 // Dessin de rectangle en mode tag
@@ -1179,7 +1218,9 @@ function lbToggleTagMode() {
 function _lbInitDrawing(overlay) {
 	let drawing = false, startX, startY, drawEl;
 	const activePointers = new Set();
+	// tous les pointeurs actuellement pressés
 	let hadMultiTouch = false;
+	// vrai si ≥2 doigts simultanés dans ce geste
 	function _getDrawContainer() {
 		let c = document.getElementById("lb-draw-container");
 		if (!c) {
@@ -1222,6 +1263,7 @@ function _lbInitDrawing(overlay) {
 			return;
 		}
 		if (hadMultiTouch) return;
+		// encore dans le geste multi-touch
 		e.stopPropagation();
 		e.preventDefault();
 		drawing = true;
@@ -1246,6 +1288,7 @@ function _lbInitDrawing(overlay) {
 	overlay.addEventListener("pointerup", (e) => {
 		activePointers.delete(e.pointerId);
 		if (activePointers.size === 0) hadMultiTouch = false;
+		// tous les doigts levés : réinitialiser
 		if (!drawing) return;
 		drawing = false;
 		if (hadMultiTouch || !drawEl) {
@@ -1391,6 +1434,7 @@ function _lbShowCreateHorsArbreForm(px, py, pw, ph, screenX, screenY) {
 				hors_arbre: 1
 			});
 			if (typeof _horsArbrePeople !== "undefined" && _horsArbrePeople !== null) _horsArbrePeople = null;
+			// invalidate cache
 			_lbSaveTag(r.id, px, py, pw, ph, {
 				prenom,
 				nom
@@ -1459,12 +1503,15 @@ document.addEventListener("DOMContentLoaded", () => {
 	const ov = document.getElementById("lb-face-overlay");
 	if (ov) _lbInitDrawing(ov);
 });
+let _toastTimer = null;
 function toast(msg, type = "ok", duration = 2800) {
 	const el = document.getElementById("toast");
 	el.textContent = msg;
 	el.style.background = type === "error" ? "#c44" : type === "info" ? "#1a6eb5" : "var(--ink)";
 	el.classList.add("show");
-	setTimeout(() => el.classList.remove("show"), duration);
+	clearTimeout(_toastTimer);
+	// un message récent n'est pas effacé par le minuteur du précédent
+	_toastTimer = setTimeout(() => el.classList.remove("show"), duration);
 }
 async function logout() {
 	await fetch("api/auth.php?action=logout", { method: "POST" });
@@ -1545,6 +1592,7 @@ async function geocodeAllLieux() {
 		done++;
 		document.getElementById("lieux-progress").textContent = `${T("lieux_geocoding")} ${done}/${todo.length}…`;
 		await new Promise((r) => setTimeout(r, 300));
+		// éviter rate limit
 	}
 	if (btn) btn.disabled = false;
 	_renderLieux();
@@ -1623,7 +1671,7 @@ async function devRunCron(dry = true) {
 	try {
 		const url = "api/dev.php?action=run_cron" + (dry ? "&dry=1" : "");
 		const res = await api("POST", url);
-		out.textContent = res.output || "(aucune sortie)";
+		out.textContent = res.output || T("dev_no_output");
 	} catch (e) {
 		out.textContent = "❌ " + e.message;
 	}
@@ -1634,8 +1682,7 @@ async function devUploadSize() {
 	el.textContent = "…";
 	try {
 		const res = await api("GET", "api/dev.php?action=upload_size");
-		const mb = (res.bytes / 1024 / 1024).toFixed(2);
-		el.textContent = `📁 ${mb} Mo — ${res.files} fichier(s)`;
+		el.textContent = "📁 " + T("nb_fichiers").replace("{0}", res.files).replace("{1}", fmtTaille(res.bytes));
 	} catch (e) {
 		el.textContent = "❌ " + e.message;
 	}

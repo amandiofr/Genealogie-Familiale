@@ -4,65 +4,31 @@ require_once __DIR__ . '/../config.php';
 session_start_once();
 header('Content-Type: application/json; charset=utf-8');
 
-$action   = $_GET['action'] ?? '';
-$lifetime = 365 * 24 * 3600; // 1 an
-$cookieName = 'GENEALOGIE_REMEMBER';
+$action = $_GET['action'] ?? '';
 
-// ── Helpers token ─────────────────────────────────────────────────────────────
-function set_remember_cookie(string $token, int $lifetime): void {
-    global $cookieName;
-    setcookie($cookieName, $token, [
-        'expires'  => time() + $lifetime,
+// ── Connexion ─────────────────────────────────────────────────────────────────
+function set_remember_cookie(string $token, int $expire): void {
+    setcookie(REMEMBER_COOKIE, $token, [
+        'expires'  => $expire,
         'path'     => '/',
-        'secure'   => true,
+        'secure'   => est_https(),
         'httponly' => true,
         'samesite' => 'Lax',
     ]);
 }
 
-function clear_remember_cookie(): void {
-    global $cookieName;
-    setcookie($cookieName, '', ['expires' => time() - 3600, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax']);
-}
-
-function issue_token(int $userId, int $lifetime): void {
-    $token = bin2hex(random_bytes(32)); // 64 hex chars
-    $hash  = hash('sha256', $token);
-    $expires = date('Y-m-d H:i:s', time() + $lifetime);
-    pdo()->prepare("INSERT INTO remember_tokens (user_id, token_hash, expires_at) VALUES (?,?,?)")
-         ->execute([$userId, $hash, $expires]);
-    set_remember_cookie($token, $lifetime);
-}
-
-function delete_token_by_cookie(): void {
-    global $cookieName;
-    $raw = $_COOKIE[$cookieName] ?? null;
-    if (!$raw) return;
-    $hash = hash('sha256', $raw);
-    pdo()->prepare("DELETE FROM remember_tokens WHERE token_hash=?")->execute([$hash]);
-}
-
-function restore_session_from_cookie(): ?array {
-    global $cookieName, $lifetime;
-    $raw = $_COOKIE[$cookieName] ?? null;
-    if (!$raw) return null;
-    $hash = hash('sha256', $raw);
-    $st = pdo()->prepare("
-        SELECT u.id, u.nom, u.email, u.role, rt.id AS token_id
-        FROM remember_tokens rt
-        JOIN utilisateurs u ON u.id = rt.user_id
-        WHERE rt.token_hash = ? AND rt.expires_at > NOW()
-    ");
-    $st->execute([$hash]);
-    $row = $st->fetch();
-    if (!$row) { clear_remember_cookie(); return null; }
-    // Prolonger l'expiry sans changer le token (évite la perte en cas d'échec d'INSERT)
-    $newExpires = date('Y-m-d H:i:s', time() + $lifetime);
-    pdo()->prepare("UPDATE remember_tokens SET expires_at=? WHERE id=?")->execute([$newExpires, $row['token_id']]);
-    set_remember_cookie($raw, $lifetime);
-    $user = ['id' => $row['id'], 'nom' => $row['nom'], 'email' => $row['email'], 'role' => $row['role']];
-    $_SESSION['user'] = $user;
-    return $user;
+/** Ouvre une session neuve pour ce compte et garde l'appareil connecté un an. */
+function connecter(array $user): void {
+    $db = pdo();
+    $db->exec('DELETE FROM remember_tokens WHERE expires_at < NOW()');
+    session_regenerate_id(true);
+    $token  = bin2hex(random_bytes(32));
+    $expire = time() + REMEMBER_DUREE;
+    $db->prepare('INSERT INTO remember_tokens (user_id, token_hash, expires_at) VALUES (?,?,?)')
+       ->execute([$user['id'], hash('sha256', $token), date('Y-m-d H:i:s', $expire)]);
+    $_SESSION = ['token_id' => (int)$db->lastInsertId()];
+    set_remember_cookie($token, $expire);
+    json_out(['user' => ['id' => $user['id'], 'nom' => $user['nom'], 'email' => $user['email'], 'role' => $user['role']]]);
 }
 
 // ── Limite des tentatives de connexion (par adresse IP) ──────────────────────
@@ -120,32 +86,25 @@ if ($action === 'login' && method_is('POST')) {
     }
     login_reset_fails();
 
-    $userData = ['id' => $user['id'], 'nom' => $user['nom'], 'email' => $user['email'], 'role' => $user['role']];
-    $_SESSION['user'] = $userData;
-
-    // Émettre un token persistant 6 mois
-    issue_token($user['id'], $lifetime);
-
-    json_out(['user' => $userData]);
+    connecter($user);
 }
 
 // ── POST /api/auth.php?action=logout ─────────────────────────────────────────
 if ($action === 'logout' && method_is('POST')) {
-    delete_token_by_cookie();
-    clear_remember_cookie();
+    utilisateur_courant(); // retrouve l'appareil, même si la session a expiré
+    if (!empty($_SESSION['token_id'])) pdo()->prepare('DELETE FROM remember_tokens WHERE id=?')->execute([$_SESSION['token_id']]);
+    set_remember_cookie('', time() - 3600);
+    $_SESSION = [];
     session_destroy();
     json_out(['ok' => true]);
 }
 
 // ── GET /api/auth.php?action=me ───────────────────────────────────────────────
 if ($action === 'me' && method_is('GET')) {
-    // 1. Session active ?
-    if (!empty($_SESSION['user'])) {
-        json_out(['user' => $_SESSION['user']]);
-    }
-    // 2. Cookie "remember me" ?
-    $user = restore_session_from_cookie();
+    $user = utilisateur_courant();
     if ($user) {
+        // Repousse aussi l'expiration du cookie, sans changer le token
+        if (!empty($_COOKIE[REMEMBER_COOKIE])) set_remember_cookie($_COOKIE[REMEMBER_COOKIE], time() + REMEMBER_DUREE);
         json_out(['user' => $user]);
     }
     json_error('Non authentifié', 401);
@@ -160,16 +119,12 @@ if ($action === 'autologin' && method_is('GET')) {
     $st->execute([$hash]);
     $user = $st->fetch();
     if (!$user) json_error('Lien invalide ou révoqué', 401);
-    $userData = ['id' => $user['id'], 'nom' => $user['nom'], 'email' => $user['email'], 'role' => $user['role']];
-    $_SESSION['user'] = $userData;
-    issue_token($user['id'], $lifetime);
-    json_out(['user' => $userData]);
+    connecter($user);
 }
 
 // ── POST /api/auth.php?action=gen_autologin ───────────────────────────────────
 if ($action === 'gen_autologin' && method_is('POST')) {
-    $currentUser = require_auth();
-    if ($currentUser['role'] !== 'admin') json_error('Accès refusé', 403);
+    require_role('admin');
     $b   = body();
     $uid = (int)($b['user_id'] ?? 0);
     if (!$uid) json_error('user_id requis');
@@ -181,12 +136,12 @@ if ($action === 'gen_autologin' && method_is('POST')) {
 
 // ── POST /api/auth.php?action=revoke_autologin ────────────────────────────────
 if ($action === 'revoke_autologin' && method_is('POST')) {
-    $currentUser = require_auth();
-    if ($currentUser['role'] !== 'admin') json_error('Accès refusé', 403);
+    require_role('admin');
     $b   = body();
     $uid = (int)($b['user_id'] ?? 0);
     if (!$uid) json_error('user_id requis');
     pdo()->prepare('UPDATE utilisateurs SET autologin_token=NULL WHERE id=?')->execute([$uid]);
+    deconnecter_appareils($uid); // y compris ceux connectés par mot de passe : rien ne les distingue en base
     json_out(['ok' => true]);
 }
 
@@ -200,8 +155,9 @@ if ($action === 'password' && method_is('PUT')) {
     if (!password_verify($b['ancien'] ?? '', $row['password'])) {
         json_error('Ancien mot de passe incorrect');
     }
-    $hash = password_hash($b['nouveau'], PASSWORD_BCRYPT);
+    $hash = hacher_mot_de_passe((string)($b['nouveau'] ?? ''));
     pdo()->prepare('UPDATE utilisateurs SET password=? WHERE id=?')->execute([$hash, $user['id']]);
+    deconnecter_appareils((int)$user['id']);
     json_out(['ok' => true]);
 }
 

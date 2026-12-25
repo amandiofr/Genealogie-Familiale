@@ -27,10 +27,11 @@ async function translateText(text) {
   if (!autoTranslate || !text) return text;
 
   // Remplacer "texte protégé" par un span notranslate que Google Translate respecte
-  // Google reçoit du HTML : les & < > du texte sont encodés (le serveur les décode au retour)
+  // Google reçoit du HTML : les & < > du texte sont encodés (le serveur les décode au retour) et
+  // les retours à la ligne passent en <br>, sinon les paragraphes reviennent collés
   const prepared = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"([^"]+)"/g, (_, inner) =>
     `<span class="notranslate">"${inner}"</span>`
-  );
+  ).replace(/\r?\n/g, '<br>');
 
   const key = prepared + '|' + currentLang;
   let translated;
@@ -43,7 +44,7 @@ async function translateText(text) {
       translated = d.translation.trim()
         .replace(/<span[^>]*>/gi, '')
         .replace(/<\/span>/gi, '')
-        .replace(/\n{2,}/g, '\n');
+        .replace(/[ \n]*<br\s*\/?>[ \n]*/gi, '\n');
       _translateCache[key] = translated;
       _saveTrCache();
     } catch {

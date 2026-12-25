@@ -101,7 +101,6 @@ define('DB_HOST', 'localhost');          // voir ci-dessous selon l'hébergeur
 define('DB_NAME', 'votre_base');
 define('DB_USER', 'votre_utilisateur');
 define('DB_PASS', 'votre_mot_de_passe');
-define('SESSION_SECRET', 'une-chaine-aleatoire-longue-et-unique');
 ```
 
 ### Valeur de DB_HOST selon l'hébergeur
@@ -111,14 +110,6 @@ define('SESSION_SECRET', 'une-chaine-aleatoire-longue-et-unique');
 | **OVH mutualisé** | `mysqlXX-XX.perso.ovh.net` (dans Espace client → Bases de données) |
 | **InfinityFree** | `sql.infinityfree.com` (dans le panneau de contrôle → MySQL Databases) |
 | **Hébergement cPanel standard** | `localhost` (le plus souvent) |
-
-### Valeur de BASE_URL
-
-Adaptez également `BASE_URL` pour correspondre à votre sous-dossier :
-
-```php
-define('BASE_URL', '/familia-new/');  // ou '/' si à la racine
-```
 
 > ⚠️ `config.php` ne doit **jamais** être commité dans git. Ajoutez-le à `.gitignore`.
 
@@ -156,7 +147,12 @@ Pour chacune : cherchez son nom dans la bibliothèque, cliquez dessus, puis cliq
 
 **Étape 5 — Restreindre la clé (recommandé)**
 
-Pour éviter que quelqu'un utilise votre clé à vos frais, cliquez sur **Modifier la clé** et ajoutez une restriction par référent HTTP : entrez l'URL de votre site (ex : `https://votre-domaine.fr/*`).
+Pour limiter ce que quelqu'un pourrait faire avec votre clé à vos frais, cliquez sur **Modifier la clé** :
+
+1. Dans **Restrictions relatives aux API**, choisissez **Restreindre la clé** et cochez seulement les trois APIs activées à l'étape 3
+2. Laissez **Restrictions relatives aux applications** sur **Aucune** : avec une restriction par référent HTTP (site web), la traduction et la recherche des villes ne marcheraient plus, car c'est votre serveur qui les demande, pas le navigateur
+
+Vous pouvez aussi fixer un nombre maximal de requêtes par jour : **APIs et services → (nom de l'API) → Quotas**.
 
 **Étape 6 — Ajouter la clé dans `config.php`**
 
@@ -198,7 +194,10 @@ public_html/
 │   └── utilisateurs.php
 ├── css/
 │   └── style.css
+├── images/
+│   └── eglise.svg       ← icône des mariages (images/demo/ ne sert qu'à cette page)
 ├── js/
+│   ├── legacy/          ← copie des fichiers js/ pour les vieux iPad et iPhone (iOS 13 et avant)
 │   ├── admin.js
 │   ├── arbre.js
 │   ├── autos.js
@@ -214,9 +213,14 @@ public_html/
 │   ├── translate.js
 │   ├── tresors.js
 │   └── utils.js
-├── lib/
-│   ├── gedcom.php       ← export et import GEDCOM (requis par api/export.php)
-│   └── helpers.php      ← requis par toutes les API, ne pas oublier
+├── lib/                 ← requis par les fichiers de api/, ne rien oublier
+│   ├── arbres.php       ← calcul des arbres de la famille
+│   ├── gedcom.php       ← export et import GEDCOM
+│   ├── helpers.php      ← connexion, base de données, fonctions communes
+│   ├── livre.php        ← livre de famille à imprimer
+│   ├── livre_i18n.php   ← textes du livre dans les 9 langues
+│   ├── photos.php       ← envoi et suppression des photos
+│   └── sauvegarde.php   ← export et import JSON, export CSV
 ├── uploads/
 │   ├── thumbs/          ← créer ce dossier vide
 │   └── .htaccess
@@ -304,21 +308,23 @@ Les menus sont traduits dans ces 9 langues. Le contenu écrit par la famille (an
 
 ### Export
 - **GEDCOM 5.5.1** : compatible Ancestry, MyHeritage, Geneanet, Heredis…
-- **JSON** : sauvegarde complète (personnes, liens, événements, anecdotes, trésors…)
-- **CSV** : liste des membres pour Excel/Google Sheets
+- **JSON** : tout le contenu écrit par la famille (personnes, liens, événements, anecdotes, trésors, recettes, voitures, réactions, personnes nommées sur les photos). Les fichiers des photos n'y sont pas : gardez aussi le dossier `uploads/`. Les comptes et les réglages n'y sont pas non plus.
+- **CSV** : les mêmes tables, un fichier chacune, pour Excel/Google Sheets
 
 ### Import
 - **GEDCOM** : depuis n'importe quel logiciel de généalogie
-- **JSON** : depuis un export précédent (restauration complète)
+- **JSON** : depuis un export précédent. Remettez aussi le dossier `uploads/`, sinon les photos manquent
+
+Un import **ajoute** toujours des fiches, il ne remplace rien : importer deux fois le même fichier crée des doublons.
 
 ---
 
 ## 10. Sauvegardes recommandées
 
 1. **Base MySQL** : depuis votre panneau d'hébergeur (phpMyAdmin → Export)  
-   *ou* utilisez l'export JSON depuis l'application (Admin → Export JSON)
+   *ou* utilisez l'export JSON depuis l'application (Admin → Export JSON), sans les comptes ni les réglages
 
-2. **Photos** : téléchargez périodiquement le dossier `uploads/` via FTP
+2. **Photos** : téléchargez périodiquement le dossier `uploads/` via FTP. C'est indispensable, aucun export ne contient les photos
 
 ---
 
@@ -326,8 +332,10 @@ Les menus sont traduits dans ces 9 langues. Le contenu écrit par la famille (an
 
 - `config.php` est bloqué en accès direct (`.htaccess`)
 - Le dossier `uploads/` est protégé contre l'exécution de scripts PHP
-- Les sessions durent 30 jours (modifiable dans `config.php`)
-- Les mots de passe sont hashés avec `bcrypt`
+- Un appareil reste connecté 1 an après sa dernière visite (modifiable : `REMEMBER_DUREE` dans `lib/helpers.php`)
+- Changer un mot de passe ou révoquer un lien magique déconnecte les autres appareils du compte
+- Le journal des consultations garde les adresses IP sans limite de durée : à vider de temps en temps dans phpMyAdmin (table `access_log`) si vous ne voulez pas les conserver
+- Les mots de passe ont au moins 8 caractères et sont hashés avec `bcrypt`
 - Ne commitez jamais `config.php` dans git
 
 ---
@@ -341,7 +349,7 @@ Les menus sont traduits dans ces 9 langues. Le contenu écrit par la famille (an
 | Photos ne s'affichent pas | Vérifiez les permissions du dossier `uploads/` (755) |
 | `.htaccess` ignoré | `mod_rewrite` doit être activé — contactez votre hébergeur si besoin |
 | Erreur 500 | Consultez les logs d'erreurs dans cPanel ou phpMyAdmin |
-| Routes SPA cassées (404) | Vérifiez que `RewriteBase` dans `.htaccess` correspond à votre sous-dossier |
+| Pages introuvables (404) | Vérifiez que `.htaccess` est bien sur le serveur, à côté de `index.php` |
 
 ### Note InfinityFree
 

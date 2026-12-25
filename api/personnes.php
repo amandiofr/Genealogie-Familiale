@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../lib/photos.php';
 header('Content-Type: application/json; charset=utf-8');
 
 $user   = require_auth();
@@ -137,225 +138,127 @@ if ($method === 'GET' && $id) {
     json_out($p);
 }
 
-// ── POST créer ───────────────────────────────────────────────────────────────
-if ($method === 'POST' && !$id) {
+$nomPersonne = fn(array $p) => trim($p['prenom'] . ' ' . nom_famille($p['nom']));
+
+// ── POST créer / PUT modifier (un champ absent garde sa valeur) ──────────────
+if (($method === 'POST' && !$id || $method === 'PUT' && $id) && !$sub) {
     require_role('admin', 'editeur');
-    $b = body();
+    $b     = body();
+    $avant = $id ? ligne_ou_404($db, 'personnes', $id) : [];
+    // Décédé sans date connue (import GEDCOM) : reste décédé tant qu'on n'efface pas une date de décès
+    $vivant = $b['vivant'] ?? (empty($avant['deces']) ? $avant['vivant'] ?? 1 : 1);
+    $b += $avant;
     if (empty($b['prenom'])) json_error('Prénom requis');
-    if (!isset($b['nom'])) $b['nom'] = '';
+    $valeurs = [
+        $b['prenom'], $b['nom'] ?? '', champ($b, 'nom_naiss'), $b['genre'] ?? 'male',
+        champ($b, 'naissance'), champ($b, 'lieu_naiss'), champ($b, 'deces'), champ($b, 'lieu_deces'),
+        champ($b, 'deces') || !$vivant ? 0 : 1, (int)($b['generation'] ?? 0),
+        champ($b, 'profession'), champ($b, 'biographie'),
+    ];
+    $b['nom'] ??= '';
 
-    $horsArbre = !empty($b['hors_arbre']) ? 1 : 0;
-    $st = $db->prepare("
-        INSERT INTO personnes (prenom,nom,nom_naiss,genre,naissance,lieu_naiss,deces,lieu_deces,vivant,generation,profession,biographie,hors_arbre)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
-    ");
-    $st->execute([
-        $b['prenom'], $b['nom'],
-        $b['nom_naiss']  ?: null,
-        $b['genre']      ?? 'male',
-        $b['naissance']  ?: null,
-        $b['lieu_naiss'] ?: null,
-        $b['deces']      ?: null,
-        $b['lieu_deces'] ?: null,
-        isset($b['deces']) && $b['deces'] ? 0 : 1,
-        (int)($b['generation'] ?? 0),
-        $b['profession'] ?: null,
-        $b['biographie'] ?: null,
-        $horsArbre,
-    ]);
-    $newId = $db->lastInsertId();
-    log_modification('personne', 'ajout', "{$b['prenom']} " . nom_famille($b['nom']), $user['nom'], $newId);
-    if ($user['role'] !== 'admin' && !$horsArbre) {
-        $db->prepare('INSERT IGNORE INTO arbre_utilisateurs (arbre_id, utilisateur_id) VALUES (?,?)')
-           ->execute(['p_' . $newId, $user['id']]);
+    if ($id) {
+        $db->prepare('UPDATE personnes SET prenom=?,nom=?,nom_naiss=?,genre=?,naissance=?,lieu_naiss=?,
+                      deces=?,lieu_deces=?,vivant=?,generation=?,profession=?,biographie=? WHERE id=?')->execute([...$valeurs, $id]);
+        log_modification('personne', 'modification', $nomPersonne($b), $user['nom'], $id);
+        json_out(['ok' => true]);
     }
+
+    // Le premier lien familial peut être créé avec la personne : { lien: { personne_a, personne_b, type } },
+    // où la nouvelle personne est le côté laissé vide. Tout est enregistré, ou rien.
+    $horsArbre = empty($b['hors_arbre']) ? 0 : 1;
+    $newId = en_transaction($db, function () use ($db, $user, $b, $valeurs, $horsArbre) {
+        $db->prepare('INSERT INTO personnes (prenom,nom,nom_naiss,genre,naissance,lieu_naiss,deces,lieu_deces,vivant,generation,profession,biographie,hors_arbre)
+                      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')->execute([...$valeurs, $horsArbre]);
+        $newId = (int)$db->lastInsertId();
+        if (!empty($b['lien'])) {
+            $l = $b['lien'];
+            lien_creer($db, (int)(champ($l, 'personne_a') ?? $newId), (int)(champ($l, 'personne_b') ?? $newId), $l);
+        } elseif ($user['role'] !== 'admin' && !$horsArbre) {
+            $db->prepare('INSERT IGNORE INTO arbre_utilisateurs (arbre_id, utilisateur_id) VALUES (?,?)')
+               ->execute(['p_' . $newId, $user['id']]);
+        }
+        return $newId;
+    });
+    log_modification('personne', 'ajout', $nomPersonne($b), $user['nom'], $newId);
     json_out(['id' => $newId]);
-}
-
-// ── PUT modifier ─────────────────────────────────────────────────────────────
-if ($method === 'PUT' && $id && !$sub) {
-    require_role('admin', 'editeur');
-    $b = body();
-    if (!isset($b['nom'])) $b['nom'] = '';
-    $db->prepare("
-        UPDATE personnes SET prenom=?,nom=?,nom_naiss=?,genre=?,naissance=?,lieu_naiss=?,
-               deces=?,lieu_deces=?,vivant=?,generation=?,profession=?,biographie=?
-        WHERE id=?
-    ")->execute([
-        $b['prenom'], $b['nom'],
-        $b['nom_naiss']  ?: null,
-        $b['genre']      ?? 'male',
-        $b['naissance']  ?: null,
-        $b['lieu_naiss'] ?: null,
-        $b['deces']      ?: null,
-        $b['lieu_deces'] ?: null,
-        isset($b['deces']) && $b['deces'] ? 0 : 1,
-        (int)($b['generation'] ?? 0),
-        $b['profession'] ?: null,
-        $b['biographie'] ?: null,
-        $id,
-    ]);
-    log_modification('personne', 'modification', "{$b['prenom']} " . nom_famille($b['nom']), $user['nom'], $id);
-    json_out(['ok' => true]);
-}
-
-// ── PUT reorder fratrie ──────────────────────────────────────────────────────
-if ($method === 'PUT' && ($_GET['action'] ?? '') === 'reorder') {
-    require_role('admin');
-    $b = body();
-    $order = $b['order'] ?? [];
-    if (!is_array($order) || empty($order)) json_error('order requis');
-    $st = $db->prepare('UPDATE personnes SET arbre_ordre=? WHERE id=?');
-    foreach ($order as $idx => $pid) {
-        $st->execute([$idx, (int)$pid]);
-    }
-    json_out(['ok' => true]);
 }
 
 // ── DELETE supprimer ─────────────────────────────────────────────────────────
 if ($method === 'DELETE' && $id && !$sub) {
     require_role('admin');
-    $p = $db->prepare('SELECT prenom, nom FROM personnes WHERE id=?');
-    $p->execute([$id]); $p = $p->fetch();
-    $db->prepare('DELETE FROM personnes WHERE id=?')->execute([$id]);
-    if ($p) log_modification('personne', 'suppression', "{$p['prenom']} " . nom_famille($p['nom']), $user['nom'], $id);
+    $p = ligne_ou_404($db, 'personnes', $id);
+    supprimer_avec_photos($db, 'person', $id);
+    log_modification('personne', 'suppression', $nomPersonne($p), $user['nom'], $id);
     json_out(['ok' => true]);
 }
 
-// ════════════════════════════════════════════════════════════════════
-//  SOUS-RESSOURCES
-// ════════════════════════════════════════════════════════════════════
-
 // ── LIENS ────────────────────────────────────────────────────────────────────
-if ($sub === 'liens') {
+if ($sub === 'liens' && $id) {
     require_role('admin', 'editeur');
+    $journal = function (string $action, array $l) use ($db, $user, $nomPersonne, $id) {
+        $noms = array_map(fn($pid) => $nomPersonne(ligne_ou_404($db, 'personnes', (int)$pid)), [$l['personne_a'], $l['personne_b']]);
+        log_modification('lien', $action, implode(' – ', $noms), $user['nom'], $id);
+    };
 
     if ($method === 'POST') {
         $b = body();
-        try {
-            $db->prepare("INSERT INTO liens (personne_a,personne_b,type,date_debut,date_fin,notes) VALUES (?,?,?,?,?,?)")
-               ->execute([$id, $b['personne_b'], $b['type'], $b['date_debut'] ?: null, $b['date_fin'] ?: null, $b['notes'] ?: null]);
-            json_out(['id' => $db->lastInsertId()]);
-        } catch (PDOException) {
-            json_error('Lien déjà existant', 409);
-        }
+        $lienId = lien_creer($db, $id, (int)($b['personne_b'] ?? 0), $b);
+        $journal('ajout', ['personne_a' => $id, 'personne_b' => $b['personne_b']]);
+        json_out(['id' => $lienId]);
     }
 
-    if ($method === 'PUT' && $subid) {
-        $b = body();
-        $db->prepare('UPDATE liens SET type=?,date_debut=?,date_fin=?,notes=? WHERE id=? AND (personne_a=? OR personne_b=?)')
-           ->execute([$b['type'], $b['date_debut'] ?: null, $b['date_fin'] ?: null, $b['notes'] ?: null, $subid, $id, $id]);
+    $lien = ligne_ou_404($db, 'liens', $subid);
+    if (!in_array($id, [(int)$lien['personne_a'], (int)$lien['personne_b']], true)) json_error('Introuvable', 404);
+
+    if ($method === 'PUT') {
+        $b = body() + $lien;
+        lien_verifier($db, (int)$lien['personne_a'], (int)$lien['personne_b'], (string)$b['type'], $subid);
+        $db->prepare('UPDATE liens SET type=?,date_debut=?,date_fin=?,notes=? WHERE id=?')
+           ->execute([$b['type'], champ($b, 'date_debut'), champ($b, 'date_fin'), champ($b, 'notes'), $subid]);
+        $journal('modification', $lien);
         json_out(['ok' => true]);
     }
 
-    if ($method === 'DELETE' && $subid) {
-        $db->prepare('DELETE FROM liens WHERE id=? AND (personne_a=? OR personne_b=?)')->execute([$subid, $id, $id]);
+    if ($method === 'DELETE') {
+        $db->prepare('DELETE FROM liens WHERE id=?')->execute([$subid]);
+        $journal('suppression', $lien);
         json_out(['ok' => true]);
     }
 }
 
-// ── PHOTOS ───────────────────────────────────────────────────────────────────
-if ($sub === 'photos') {
-    require_role('admin', 'editeur');
+/** Ajoute un lien après contrôle ; $l : type, date_debut, date_fin, notes. */
+function lien_creer(PDO $db, int $a, int $b, array $l): int {
+    $type = (string)($l['type'] ?? '');
+    lien_verifier($db, $a, $b, $type);
+    $db->prepare('INSERT INTO liens (personne_a,personne_b,type,date_debut,date_fin,notes) VALUES (?,?,?,?,?,?)')
+       ->execute([$a, $b, $type, champ($l, 'date_debut'), champ($l, 'date_fin'), champ($l, 'notes')]);
+    return (int)$db->lastInsertId();
+}
 
-    if ($method === 'POST') {
-        if (empty($_FILES['photo'])) json_error('Aucun fichier');
-        $result = save_photo($_FILES['photo'], $id);
-        $pn = $db->prepare('SELECT prenom, nom FROM personnes WHERE id=?'); $pn->execute([$id]); $pn = $pn->fetch(); $pn = $pn ? trim($pn['prenom'] . ' ' . nom_famille($pn['nom'])) : '';
-        log_modification('personne', 'ajout', 'Photo : ' . $pn, $user['nom'], $id);
-        json_out($result);
-    }
+/** Refuse un lien impossible : personne absente ou liée à elle-même, doublon, parent qui descend de son enfant. */
+function lien_verifier(PDO $db, int $a, int $b, string $type, int $saufLien = 0): void {
+    if (!in_array($type, ['conjoint', 'parent_enfant', 'fiancailles'], true)) json_error('Type de lien invalide');
+    if ($a === $b) json_error('Une personne ne peut pas être liée à elle-même');
+    foreach ([$a, $b] as $pid) ligne_ou_404($db, 'personnes', $pid);
 
-    // Définir photo principale
-    if ($method === 'PUT' && $subid) {
-        $db->prepare('UPDATE personnes SET photo_id=? WHERE id=?')->execute([$subid, $id]);
-        json_out(['ok' => true]);
-    }
+    $st = $db->prepare('SELECT id FROM liens WHERE type=? AND id<>? AND (personne_a=? AND personne_b=? OR personne_a=? AND personne_b=?)');
+    // Un couple n'a pas de sens : A-B et B-A sont le même lien
+    $st->execute([$type, $saufLien, $a, $b, ...($type === 'parent_enfant' ? [$a, $b] : [$b, $a])]);
+    if ($st->fetch()) json_error('Lien déjà existant', 409);
 
-    if ($method === 'DELETE' && $subid) {
-        $photo = $db->prepare('SELECT * FROM photos WHERE id=?');
-        $photo->execute([$subid]); $photo = $photo->fetch();
-        if ($photo) {
-            delete_file($photo['chemin']); delete_file($photo['chemin_thumb']);
-            $db->prepare('DELETE FROM photos WHERE id=?')->execute([$subid]);
-            // Réassigner photo principale si besoin
-            $p = $db->prepare('SELECT photo_id FROM personnes WHERE id=?');
-            $p->execute([$id]); $p = $p->fetch();
-            if ((int)$p['photo_id'] === $subid) {
-                $next = $db->prepare('SELECT id FROM photos WHERE personne_id=? ORDER BY ordre LIMIT 1');
-                $next->execute([$id]); $next = $next->fetch();
-                $db->prepare('UPDATE personnes SET photo_id=? WHERE id=?')->execute([$next['id'] ?? null, $id]);
+    if ($type === 'parent_enfant') {
+        $st = $db->prepare("SELECT personne_a FROM liens WHERE type='parent_enfant' AND personne_b=? AND id<>?");
+        for ($file = [$a], $vus = [$a => true]; $file;) {
+            $st->execute([array_shift($file), $saufLien]);
+            foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $parent) {
+                if ((int)$parent === $b) json_error('Lien impossible : l\'enfant est déjà un ancêtre du parent', 409);
+                if (!isset($vus[(int)$parent])) { $vus[(int)$parent] = true; $file[] = (int)$parent; }
             }
         }
-        json_out(['ok' => true]);
     }
 }
+
+if ($sub === 'photos' && $id) photos_api($db, $user, 'person', 'personne', $id, $subid, $nomPersonne);
 
 json_error('Requête non reconnue', 400);
-
-// ─────────────────────────────────────────────────────────────
-//  Helpers photo
-// ─────────────────────────────────────────────────────────────
-function save_photo(array $file, int $personne_id): array {
-    global $db;
-    if ($file['error'] !== UPLOAD_ERR_OK) throw new RuntimeException('Erreur upload');
-    if ($file['size']  > MAX_UPLOAD_SIZE)  json_error('Fichier trop volumineux (max 20 Mo)');
-    $mime = mime_content_type($file['tmp_name']);
-    if (!in_array($mime, ['image/jpeg','image/png','image/webp','image/gif'], true)) json_error('Format non supporté');
-
-    $name  = bin2hex(random_bytes(12));
-    $dest  = UPLOAD_DIR . $name . '.jpg';
-    $thumb = THUMB_DIR  . $name . '_thumb.jpg';
-
-    // Redimensionnement avec GD (disponible sur tous les hébergements mutualisés)
-    $src_img = match($mime) {
-        'image/png'  => imagecreatefrompng($file['tmp_name']),
-        'image/gif'  => imagecreatefromgif($file['tmp_name']),
-        'image/webp' => imagecreatefromwebp($file['tmp_name']),
-        default      => imagecreatefromjpeg($file['tmp_name']),
-    };
-    if (!$src_img) json_error('Impossible de lire l\'image');
-
-    $ow = imagesx($src_img); $oh = imagesy($src_img);
-
-    // Original max 1600px
-    if ($ow > 1600 || $oh > 1600) {
-        $ratio  = min(1600/$ow, 1600/$oh);
-        $nw = (int)round($ow * $ratio); $nh = (int)round($oh * $ratio);
-        $img = imagecreatetruecolor($nw, $nh);
-        imagecopyresampled($img, $src_img, 0,0,0,0, $nw,$nh,$ow,$oh);
-        imagejpeg($img, $dest, 85); imagedestroy($img);
-    } else {
-        imagejpeg($src_img, $dest, 85);
-    }
-
-    // Thumbnail 300×300 crop center
-    $tw = 300; $th = 300;
-    $ratio_c = max($tw/$ow, $th/$oh);
-    $cw = (int)round($tw/$ratio_c); $ch = (int)round($th/$ratio_c);
-    $cx = (int)round(($ow-$cw)/2);  $cy = (int)round(($oh-$ch)/2);
-    $timg = imagecreatetruecolor($tw, $th);
-    imagecopyresampled($timg, $src_img, 0,0,$cx,$cy, $tw,$th,$cw,$ch);
-    imagejpeg($timg, $thumb, 80); imagedestroy($timg);
-    imagedestroy($src_img);
-
-    $chemin       = UPLOAD_URL . $name . '.jpg';
-    $chemin_thumb = THUMB_URL  . $name . '_thumb.jpg';
-
-    $st = $db->prepare('INSERT INTO photos (personne_id,chemin,chemin_thumb,legende,date_photo,ordre) VALUES (?,?,?,?,?,?)');
-    $st->execute([$personne_id, $chemin, $chemin_thumb, $_POST['legende'] ?? null, $_POST['date_photo'] ?? null, (int)($_POST['ordre'] ?? 0)]);
-    $photo_id = $db->lastInsertId();
-
-    // Première photo → photo principale
-    $p = $db->prepare('SELECT photo_id FROM personnes WHERE id=?');
-    $p->execute([$personne_id]); $p = $p->fetch();
-    if (!$p['photo_id']) $db->prepare('UPDATE personnes SET photo_id=? WHERE id=?')->execute([$photo_id, $personne_id]);
-
-    return ['id' => $photo_id, 'chemin' => $chemin, 'chemin_thumb' => $chemin_thumb];
-}
-
-function delete_file(?string $path): void {
-    if (!$path) return;
-    $full = __DIR__ . '/../' . $path;
-    if (file_exists($full)) @unlink($full);
-}

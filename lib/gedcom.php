@@ -225,6 +225,35 @@ function ged_champ(?array $n, string $tag, int $max): ?string {
     return $v !== '' ? $v : null;
 }
 
+/**
+ * Génération de chaque personne, absente du format GEDCOM : 0 pour les plus anciens de chaque famille,
+ * +1 par enfant, la même dans un couple. $liens : [a, b, type]. Renvoie [id => génération].
+ */
+function ged_generations(array $ids, array $liens): array {
+    $voisins = [];
+    foreach ($liens as [$a, $b, $type]) {
+        $ecart = $type === 'parent_enfant' ? 1 : 0;
+        $voisins[$a][] = [$b, $ecart];
+        $voisins[$b][] = [$a, -$ecart];
+    }
+    $gen = [];
+    foreach ($ids as $depart) {
+        if (isset($gen[$depart])) continue;
+        $famille = [$depart => 0];
+        for ($file = [$depart]; $file;) {
+            $p = array_shift($file);
+            foreach ($voisins[$p] ?? [] as [$v, $ecart]) {
+                if (isset($famille[$v])) continue;
+                $famille[$v] = $famille[$p] + $ecart;
+                $file[] = $v;
+            }
+        }
+        $min = min($famille);
+        foreach ($famille as $id => $g) $gen[$id] = $g - $min;
+    }
+    return $gen;
+}
+
 function import_gedcom(string $contenu, PDO $db): int {
     $records = ged_lire($contenu);
     $notes   = [];
@@ -275,12 +304,14 @@ function import_gedcom(string $contenu, PDO $db): int {
             $ids[$r['xref']] = (int)$db->lastInsertId();
         }
 
+        $liens  = [];
         $faits  = []; // un même lien peut figurer dans deux familles
-        $relier = function (int $a, int $b, string $type, ?string $debut = null, ?string $fin = null, ?string $note = null) use ($insL, &$faits) {
+        $relier = function (int $a, int $b, string $type, ?string $debut = null, ?string $fin = null, ?string $note = null) use ($insL, &$faits, &$liens) {
             $cle = $type === 'parent_enfant' ? "$a-$b" : min($a, $b) . '-' . max($a, $b) . "-$type";
             if ($a === $b || isset($faits[$cle])) return;
             $faits[$cle] = true;
             $insL->execute([$a, $b, $type, $debut, $fin, $note]);
+            $liens[] = [$a, $b, $type];
         };
         foreach ($records as $r) {
             if ($r['tag'] !== 'FAM') continue;
@@ -298,6 +329,8 @@ function import_gedcom(string $contenu, PDO $db): int {
             }
             foreach ($membres('CHIL') as $enfant) foreach ($parents as $p) $relier($p, $enfant, 'parent_enfant');
         }
+        $maj = $db->prepare('UPDATE personnes SET generation=? WHERE id=?');
+        foreach (ged_generations(array_values($ids), $liens) as $id => $g) if ($g) $maj->execute([$g, $id]);
         $db->commit();
     } catch (Throwable $e) { $db->rollBack(); throw $e; }
 

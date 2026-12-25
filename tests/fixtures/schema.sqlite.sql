@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS personnes (
   biographie   TEXT DEFAULT NULL,
   photo_id     INTEGER DEFAULT NULL,
   created_at   TEXT DEFAULT CURRENT_TIMESTAMP,
-  updated_at   TEXT DEFAULT CURRENT_TIMESTAMP
+  updated_at   TEXT DEFAULT CURRENT_TIMESTAMP,
+  hors_arbre   INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS liens (
@@ -88,38 +89,6 @@ CREATE TABLE IF NOT EXISTS evenement_photos (
   legende      TEXT DEFAULT NULL,
   ordre        INTEGER DEFAULT 0,
   FOREIGN KEY (evenement_id) REFERENCES evenements(id) ON DELETE CASCADE
-);
-
-CREATE TABLE IF NOT EXISTS reunions (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  titre       TEXT NOT NULL,
-  type        TEXT DEFAULT NULL,
-  date_debut  TEXT DEFAULT NULL,
-  date_fin    TEXT DEFAULT NULL,
-  lieu        TEXT DEFAULT NULL,
-  description TEXT DEFAULT NULL,
-  photo_id    INTEGER DEFAULT NULL,
-  created_at  TEXT DEFAULT CURRENT_TIMESTAMP,
-  updated_at  TEXT DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS reunion_personnes (
-  reunion_id  INTEGER NOT NULL,
-  personne_id INTEGER NOT NULL,
-  role        TEXT DEFAULT NULL,
-  PRIMARY KEY (reunion_id, personne_id),
-  FOREIGN KEY (reunion_id)  REFERENCES reunions(id)  ON DELETE CASCADE,
-  FOREIGN KEY (personne_id) REFERENCES personnes(id) ON DELETE CASCADE
-);
-
-CREATE TABLE IF NOT EXISTS reunion_photos (
-  id           INTEGER PRIMARY KEY AUTOINCREMENT,
-  reunion_id   INTEGER NOT NULL,
-  chemin       TEXT NOT NULL,
-  chemin_thumb TEXT DEFAULT NULL,
-  legende      TEXT DEFAULT NULL,
-  ordre        INTEGER DEFAULT 0,
-  FOREIGN KEY (reunion_id) REFERENCES reunions(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS anecdotes (
@@ -243,12 +212,33 @@ CREATE TABLE IF NOT EXISTS notification_emails (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS notification_email_arbres (
+  email_id INTEGER NOT NULL,
+  arbre_id TEXT NOT NULL,
+  PRIMARY KEY (email_id, arbre_id),
+  FOREIGN KEY (email_id) REFERENCES notification_emails(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS access_log (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  utilisateur_id INTEGER DEFAULT NULL,
+  login          TEXT DEFAULT NULL,
+  nom            TEXT DEFAULT NULL,
+  ip             TEXT DEFAULT NULL,
+  type           TEXT NOT NULL,
+  element_id     INTEGER DEFAULT NULL,
+  element_name   TEXT DEFAULT NULL,
+  created_at     TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS modification_log (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   type        TEXT NOT NULL,
   action      TEXT NOT NULL,
   description TEXT NOT NULL,
   auteur      TEXT DEFAULT NULL,
+  object_id   INTEGER DEFAULT NULL,
+  arbre_id    TEXT DEFAULT NULL,
   created_at  TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -256,6 +246,7 @@ CREATE TABLE IF NOT EXISTS notification_state (
   id         INTEGER NOT NULL DEFAULT 1,
   send_after TEXT DEFAULT NULL,
   last_sent  TEXT DEFAULT NULL,
+  birthday_sent_date TEXT DEFAULT NULL,
   PRIMARY KEY (id)
 );
 
@@ -272,4 +263,27 @@ CREATE TABLE IF NOT EXISTS lieux_geocodes (
   lat           REAL DEFAULT NULL,
   lng           REAL DEFAULT NULL,
   updated_at    TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS reactions (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  source       TEXT NOT NULL,
+  source_id    INTEGER NOT NULL,
+  display_name TEXT NOT NULL,
+  emoji        TEXT NOT NULL,
+  created_at   TEXT DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(source, source_id, display_name)
+);
+
+CREATE TABLE IF NOT EXISTS photo_tags (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  photo_source TEXT NOT NULL,
+  photo_id     INTEGER NOT NULL,
+  personne_id  INTEGER NOT NULL,
+  x            REAL NOT NULL,
+  y            REAL NOT NULL,
+  w            REAL NOT NULL,
+  h            REAL NOT NULL,
+  created_at   TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (personne_id) REFERENCES personnes(id) ON DELETE CASCADE
 );

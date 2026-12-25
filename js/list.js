@@ -10,8 +10,25 @@ function _refreshActiveView() {
   const active = document.querySelector('.view.active')?.id?.replace('view-', '');
   if (active === 'events')    loadEvents();
   else if (active === 'anecdotes') loadAnecdotes();
+  else if (active === 'tresors')   loadTresors();
+  else if (active === 'recettes')  loadRecettes();
   else if (active === 'autos')     loadAutos();
   else if (active === 'timeline')  loadTimeline();
+}
+
+// Après l'ajout, la modification ou la suppression d'une personne ou d'un lien
+async function _rechargerFamille() {
+  _horsArbrePeople = null;
+  await loadPeople(); await loadArbres();
+  renderTree(); renderList(); _refreshActiveView();
+}
+
+// Lien à enregistrer d'après le choix du formulaire : « moi » est la personne du formulaire
+// (null = celle qu'on est en train de créer), « autre » celle choisie dans la liste.
+function _sensLien(choix, moi, autre) {
+  if (choix === 'parent_enfant_a') return { type: 'parent_enfant', personne_a: moi, personne_b: autre };
+  if (choix === 'parent_enfant_b') return { type: 'parent_enfant', personne_a: autre, personne_b: moi };
+  return { type: choix, personne_a: moi, personne_b: autre };
 }
 
 function renderList() {
@@ -128,7 +145,7 @@ async function openPerson(id) {
   html+=`<div class="modal-section"><div class="sec-title">${T('sec_info')}</div>`;
   if(p.naissance) html+=`<div class="info-row"><span class="info-icon">🎂</span><span class="info-label">${T('lbl_naiss')}</span><span class="info-val">${fmtDate(p.naissance)}${p.lieu_naiss?' — '+encodeHTML(p.lieu_naiss):''}</span></div>`;
   if(age!==null)  html+=`<div class="info-row"><span class="info-icon">⏳</span><span class="info-label">${T('lbl_age')}</span><span class="info-val">${age} ${T('stat_ans')}${!p.vivant?' ('+T(p.genre==='female'?'deceased_f':'deceased_m')+')':''}</span></div>`;
-  if(p.deces)     html+=`<div class="info-row"><span class="info-icon">🕊</span><span class="info-label">${T('lbl_deces')}</span><span class="info-val">${fmtDate(p.deces)}${p.lieu_deces?' — '+encodeHTML(p.lieu_deces):''}</span></div>`;
+  if(isDeceased(p)) html+=`<div class="info-row"><span class="info-icon">🕊</span><span class="info-label">${T('lbl_deces')}</span><span class="info-val">${fmtDate(p.deces)||'?'}${p.lieu_deces?' — '+encodeHTML(p.lieu_deces):''}</span></div>`;
   if(p.profession)html+=`<div class="info-row"><span class="info-icon">💼</span><span class="info-label">${T('lbl_job')}</span><span class="info-val">${encodeHTML(p.profession)}</span></div>`;
   html+=`</div>`;
 
@@ -192,13 +209,13 @@ async function openPerson(id) {
     // Ligne déduite (enfant du conjoint, conjoint d'un parent) : le crayon modifie le lien réel
     // du conjoint ou de l'autre parent, sans croix de suppression.
     const viaBtn = !isDirect && l._viaLid && currentUser.role!=='lecteur'
-      ? `<button class="fl-via-edit-btn" data-pid="${l._viaPid}" data-lid="${l._viaLid}" data-ret="${id}" title="${encodeHTML(people.find(x=>x.id==l._viaPid)?.prenom||'')}" style="background:none;border:none;color:var(--ink3);cursor:pointer;font-size:.7rem;padding:0 2px;line-height:1;">✏️</button>`
+      ? `<button onclick="event.stopPropagation();editViaLien(${l._viaPid},${l._viaLid},${id})" title="${encodeHTML(people.find(x=>x.id==l._viaPid)?.prenom||'')}" style="background:none;border:none;color:var(--ink3);cursor:pointer;font-size:.7rem;padding:0 2px;line-height:1;">✏️</button>`
       : '';
     const editBtn = isDirect && currentUser.role!=='lecteur'
-      ? `<button class="fl-edit-btn" data-pid="${id}" data-lid="${l.lien_id}" data-type="${l.type}" data-debut="${l.date_debut||''}" data-fin="${l.date_fin||''}" data-notes="${encodeHTML(l.notes||'')}" style="background:none;border:none;color:var(--ink3);cursor:pointer;font-size:.7rem;padding:0 2px;line-height:1;">✏️</button>`
+      ? `<button onclick="event.stopPropagation();_editLienBtn(this)" data-pid="${id}" data-lid="${l.lien_id}" data-type="${l.type}" data-debut="${l.date_debut||''}" data-fin="${l.date_fin||''}" data-notes="${encodeHTML(l.notes||'')}" style="background:none;border:none;color:var(--ink3);cursor:pointer;font-size:.7rem;padding:0 2px;line-height:1;">✏️</button>`
       : '';
     const delBtn = isDirect && currentUser.role!=='lecteur'
-      ? `<button class="fl-del-btn" data-pid="${id}" data-lid="${l.lien_id}" style="margin-left:2px;background:none;border:none;color:var(--ink3);cursor:pointer;font-size:.7rem;padding:0 2px;line-height:1;" title="${T('confirm_delete_lien')}">✕</button>`
+      ? `<button onclick="event.stopPropagation();deleteLien(${id},${l.lien_id})" style="margin-left:2px;background:none;border:none;color:var(--ink3);cursor:pointer;font-size:.7rem;padding:0 2px;line-height:1;" title="${T('confirm_delete_lien')}">✕</button>`
       : '';
     const isSpouse = l.type==='conjoint'||l.type==='fiancailles';
     // Ligne d'un conjoint : bague, date de naissance, église, date du mariage
@@ -319,30 +336,7 @@ async function openPerson(id) {
   </div>`;
   html+=`</div>`;
 
-  const _mv = document.getElementById('modal-person-view');
-  _mv.innerHTML = html;
-  _mv.addEventListener('click', function(e) {
-    const eb = e.target.closest('.fl-edit-btn');
-    if (eb) {
-      e.stopPropagation();
-      showLienEditForm(+eb.dataset.pid, +eb.dataset.lid, eb.dataset.type, eb.dataset.debut, eb.dataset.fin, eb.dataset.notes);
-      return;
-    }
-    const vb = e.target.closest('.fl-via-edit-btn');
-    if (vb) {
-      e.stopPropagation();
-      editViaLien(+vb.dataset.pid, +vb.dataset.lid, +vb.dataset.ret);
-      return;
-    }
-    const db = e.target.closest('.fl-del-btn');
-    if (db) {
-      e.stopPropagation();
-      deleteLien(+db.dataset.pid, +db.dataset.lid);
-    }
-  }, { once: true });
-  document.getElementById('modal-person-view-overlay').classList.add('open');
-  _mv.scrollTop = 0;
-  history.replaceState(null, '', '#person/' + id);
+  afficherFiche(html, 'person/' + id);
 }
 
 function openPersonPhotoByIndex(i) {
@@ -365,20 +359,17 @@ async function editPersonFromView(id) {
   await showPersonForm(id);
 }
 
-function calcAge(p){
-  if(!p.naissance) return null;
-  const b=new Date(p.naissance), e=p.deces?new Date(p.deces):new Date();
-  return Math.floor((e-b)/31557600000);
-}
-
 // ══════════════════════════════════════════════════════════════
 //  PERSON FORM
 // ══════════════════════════════════════════════════════════════
 async function showPersonForm(id) {
-  let p = id ? people.find(x=>x.id==id) : null;
-  if (id && !p) { try { p = await api('GET', `api/personnes.php?id=${id}`); } catch {} }
+  let p = null;
+  if (id) { try { p = await api('GET', `api/personnes.php?id=${id}`); } catch(err) { toast(err.message, 'error'); return; } }
   const t = p ? T('form_title_edit') : T('form_title_new_person');
-  const genOptions = GEN_LABELS().map((l,i)=>`<option value="${i}"${(p?.generation||0)==i?' selected':''}>${i} — ${l}</option>`).join('');
+  // Une génération de plus que la dernière de la famille, et au moins les générations nommées
+  const generation = Number(p?.generation) || 0;
+  const nbGen = Math.max(GEN_LABELS().length, generation + 1, ...people.map(x => Number(x.generation) + 2));
+  const genOptions = Array.from({length: nbGen}, (_, i) => `<option value="${i}"${generation===i?' selected':''}>${i} — ${genLabel(i)}</option>`).join('');
   document.getElementById('modal-person-edit').innerHTML=`
     <div class="modal-hd" style="padding:1.2rem 1.4rem .8rem;">
       <div style="flex:1;font-family:'Cormorant Garamond',serif;font-size:1.25rem;font-weight:500;">${t}</div>
@@ -461,14 +452,9 @@ async function savePerson(id) {
       return;
     }
 
-    const r = await api('POST','api/personnes.php',body);
-    const newId = r.id;
-    let type = lienType, persA = newId, persB = lienOther;
-    if(lienType === 'parent_enfant_a') { type = 'parent_enfant'; persA = newId;    persB = lienOther; }
-    if(lienType === 'parent_enfant_b') { type = 'parent_enfant'; persA = lienOther; persB = newId; }
-    await api('POST', `api/personnes.php?id=${persA}&sub=liens`, { personne_b: persB, type });
-    await loadPeople(); await loadArbres(); renderTree(); renderList();
-    _refreshActiveView();
+    // Personne et lien en un seul envoi : si le lien est refusé, la personne n'est pas créée
+    await api('POST','api/personnes.php',{ ...body, lien: _sensLien(lienType, null, lienOther) });
+    await _rechargerFamille();
     closeOverlay('modal-person-edit-overlay');
     toast(T('toast_added'));
   }catch(e){toast(e.message,'error');}
@@ -527,8 +513,7 @@ async function _confirmNewTree() {
     const r = await api('POST','api/personnes.php', _noTreeBody);
     const newTreeId = 'p_' + r.id;
     _noTreeBody = null;
-    await loadPeople(); await loadArbres(); renderTree(); renderList();
-    _refreshActiveView();
+    await _rechargerFamille();
     setCurrentArbre(newTreeId);
     closeOverlay('modal-no-tree-overlay');
     toast(T('toast_added'));
@@ -536,20 +521,13 @@ async function _confirmNewTree() {
 }
 
 async function _saveNoTreeLien() {
-  const lienType  = document.getElementById('nt-lien-type').value;
   const lienOther = document.getElementById('nt-lien-other').value;
   if (!lienOther) { toast(T('form_lien_none'), 'error'); return; }
   if (!_noTreeBody) return;
   try {
-    const r = await api('POST','api/personnes.php', _noTreeBody);
-    const newId = r.id;
-    let type = lienType, persA = newId, persB = lienOther;
-    if (lienType === 'parent_enfant_a') { type = 'parent_enfant'; persA = newId;    persB = lienOther; }
-    if (lienType === 'parent_enfant_b') { type = 'parent_enfant'; persA = lienOther; persB = newId; }
-    await api('POST', `api/personnes.php?id=${persA}&sub=liens`, { personne_b: persB, type });
+    await api('POST', 'api/personnes.php', { ..._noTreeBody, lien: _sensLien(document.getElementById('nt-lien-type').value, null, lienOther) });
     _noTreeBody = null;
-    await loadPeople(); await loadArbres(); renderTree(); renderList();
-    _refreshActiveView();
+    await _rechargerFamille();
     closeOverlay('modal-no-tree-overlay');
     toast(T('toast_added'));
   } catch(e) { toast(e.message, 'error'); }
@@ -561,6 +539,7 @@ async function deleteEventPhoto(eventId, photoId){
     await api('DELETE', `api/evenements.php?id=${eventId}&sub=photos&subid=${photoId}`);
     toast(T('toast_event_edited'));
     openEvent(eventId);
+    loadEvents();
   } catch(e) { toast(e.message,'error'); }
 }
 
@@ -594,10 +573,13 @@ async function setAvatar(personId, photoId){
 
 async function deletePerson(id){
   if(!confirm(T('confirm_delete_person'))) return;
-  await api('DELETE',`api/personnes.php?id=${id}`);
-  closeOverlay('modal-person-view-overlay');
-  await loadPeople(); renderTree(); renderList();
-  toast(T('toast_deleted'));
+  try {
+    await api('DELETE',`api/personnes.php?id=${id}`);
+    if (_subtreeRootId === id) clearSubtree();
+    await _rechargerFamille();
+    closeOverlay('modal-person-view-overlay');
+    toast(T('toast_deleted'));
+  } catch(e) { toast(e.message,'error'); }
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -611,13 +593,8 @@ function showPhotoUpload(personId){
     </div>
     <div class="modal-bd">
       <div class="fg"><label>${T('lbl_legende')}</label><input id="ph-legende" placeholder="${T('lbl_legende_ph')}"></div>
-      <div class="fg"><label>${T('form_date_approx')}</label><input id="ph-date" placeholder="Ex : 1985, 1985-07…"></div>
-      <div class="upload-zone" id="upload-zone">
-        <input type="file" accept="image/*" multiple onchange="previewPhotos(this)">
-        <div class="upload-icon">📷</div>
-        <div class="upload-label">${T(_isTouch?'lbl_upload_hint_touch':'lbl_upload_hint')}<br><span style="font-size:.7rem;color:var(--ink3);">${T('lbl_upload_max')}</span></div>
-      </div>
-      <div class="upload-preview" id="upload-preview"></div>
+      <div class="fg"><label>${T('form_date_approx')}</label><input id="ph-date" placeholder="${T('ph_date_anec')}"></div>
+      ${zonePhotos()}
       <div class="form-actions" style="margin-top:1rem;">
         <button class="btn-primary" onclick="uploadPhotos(${personId})">${T('lbl_upload_send')}</button>
         <button class="btn-secondary" onclick="closeOverlay('modal-person-edit-overlay')">${T('form_cancel')}</button>
@@ -627,35 +604,28 @@ function showPhotoUpload(personId){
   document.getElementById('modal-person-edit-overlay').classList.add('open');
 }
 
-let pendingFiles=[];
-function previewPhotos(input){
-  pendingFiles=Array.from(input.files);
-  const prev=document.getElementById('upload-preview');
-  prev.innerHTML='';
-  pendingFiles.forEach(f=>{const r=new FileReader();r.onload=e=>{prev.innerHTML+=`<img src="${e.target.result}" alt="">`};r.readAsDataURL(f);});
-}
-
 async function uploadPhotos(personId){
-  if(!pendingFiles.length){toast(T('error_no_photo'),'error');return;}
-  const legende=document.getElementById('ph-legende').value;
-  const date=document.getElementById('ph-date').value;
-  for(const f of pendingFiles){
-    const fd=new FormData(); fd.append('photo',f); fd.append('legende',legende); fd.append('date_photo',date);
-    await fetch(`api/personnes.php?id=${personId}&sub=photos`,{method:'POST',body:fd});
-  }
-  pendingFiles=[];
+  if(!_photosChoisies.length){toast(T('error_no_photo'),'error');return;}
+  try{
+    await envoyerPhotos(`api/personnes.php?id=${personId}&sub=photos`,{
+      legende:   document.getElementById('ph-legende').value,
+      date_photo:document.getElementById('ph-date').value,
+    });
+  }catch(e){toast(e.message,'error');return;}
   await loadPeople();
-  renderTree();
+  renderTree(); renderList();
   closeOverlay('modal-person-edit-overlay');
-  toast(`${pendingFiles.length||'Photos'} envoyée(s)`);
+  toast(T('toast_photos_added'));
   openPerson(personId);
 }
 
 // ══════════════════════════════════════════════════════════════
 //  LIENS FAMILIAUX
 // ══════════════════════════════════════════════════════════════
-function showLienForm(personId) {
-  const p = people.find(x => x.id == personId);
+async function showLienForm(personId) {
+  let p = people.find(x => x.id == personId);
+  // Personne hors arbre : absente de la liste
+  if (!p) { try { p = await api('GET', `api/personnes.php?id=${personId}`); } catch(err) { toast(err.message, 'error'); return; } }
   const others = people.slice()
     .sort((a,b) => a.prenom.localeCompare(b.prenom, undefined, {sensitivity:'base'}) || (a.nom||'').localeCompare(b.nom||'', undefined, {sensitivity:'base'}))
     .filter(x => x.id != personId && (currentUser?.role === 'admin' ? _inAnyTree(x.id) : inCurrentTree(x.id)))
@@ -701,20 +671,22 @@ async function saveLien(personId) {
   const fin     = document.getElementById('lf-fin').value   || null;
   const notes   = document.getElementById('lf-notes').value.trim() || null;
 
-  let type = typeRaw, persA = personId, persB = otherId;
-  if (typeRaw === 'parent_enfant_a') { type = 'parent_enfant'; persA = personId; persB = otherId; }
-  if (typeRaw === 'parent_enfant_b') { type = 'parent_enfant'; persA = otherId;  persB = personId; }
-
+  const lien = _sensLien(typeRaw, personId, otherId);
   try {
-    await api('POST', `api/personnes.php?id=${persA}&sub=liens`, {
-      personne_b: persB, type, date_debut: debut, date_fin: fin, notes
+    await api('POST', `api/personnes.php?id=${lien.personne_a}&sub=liens`, {
+      personne_b: lien.personne_b, type: lien.type, date_debut: debut, date_fin: fin, notes
     });
-    await loadPeople(); await loadArbres(); renderTree(); renderList();
-    _refreshActiveView();
+    await _rechargerFamille();
     closeOverlay('modal-person-edit-overlay');
     toast(T('toast_lien_added'));
     openPerson(personId);
   } catch(e) { toast(e.message, 'error'); }
+}
+
+// Crayon d'un lien : ses valeurs sont dans les attributs data- du bouton
+function _editLienBtn(btn) {
+  const d = btn.dataset;
+  showLienEditForm(+d.pid, +d.lid, d.type, d.debut, d.fin, d.notes);
 }
 
 // Crayon d'une ligne déduite : relit le lien réel (notes comprises) chez le conjoint,
@@ -765,8 +737,7 @@ async function saveLienEdit(personId, lienId, returnId = personId) {
   };
   try {
     await api('PUT', `api/personnes.php?id=${personId}&sub=liens&subid=${lienId}`, body);
-    await loadPeople(); await loadArbres(); renderTree(); renderList();
-    _refreshActiveView();
+    await _rechargerFamille();
     closeOverlay('modal-person-edit-overlay');
     toast(T('toast_lien_edited'));
     openPerson(returnId);
@@ -777,8 +748,7 @@ async function deleteLien(personId, lienId) {
   if (!confirm(T('confirm_delete_lien'))) return;
   try {
     await api('DELETE', `api/personnes.php?id=${personId}&sub=liens&subid=${lienId}`);
-    await loadPeople(); await loadArbres(); renderTree(); renderList();
-    _refreshActiveView();
+    await _rechargerFamille();
     toast(T('toast_lien_deleted'));
     openPerson(personId);
   } catch(e) { toast(e.message, 'error'); }
@@ -789,22 +759,20 @@ async function deleteLien(personId, lienId) {
 // ══════════════════════════════════════════════════════════════
 let _demPersonId  = null;
 let _demEventId   = null;
+let _demAvant     = null; // déménagement tel qu'il était à l'ouverture du formulaire
 let _demSelected  = new Set(); // participant IDs sélectionnés
 
 async function showDemForm(personId, eventId) {
+  let avant = null;
+  if (eventId) { try { avant = await api('GET', `api/evenements.php?id=${eventId}`); } catch(err) { toast(err.message, 'error'); return; } }
+  _demAvant    = avant;
   _demPersonId = personId;
   _demEventId  = eventId;
   _demSelected = new Set([personId]); // la personne elle-même toujours incluse
 
-  let annee = '', lieu = '';
-
-  if (eventId) {
-    // Charger les données existantes
-    const e = await api('GET', `api/evenements.php?id=${eventId}`);
-    annee = e.date_debut ? e.date_debut.substring(0,4) : '';
-    lieu  = e.lieu || '';
-    (e.personnes||[]).forEach(p => _demSelected.add(p.id));
-  }
+  const annee = (avant?.date_debut || '').substring(0,4);
+  const lieu  = avant?.lieu || '';
+  (avant?.personnes || []).forEach(p => _demSelected.add(Number(p.id)));
 
   // Construire la liste des lieux connus pour le datalist
   const lieuxConnus = Object.keys(typeof _carteLieux !== 'undefined' ? _carteLieux : {});
@@ -867,16 +835,13 @@ function closeDemForm() {
 async function saveDem() {
   const annee = document.getElementById('dem-annee')?.value?.trim();
   const lieu  = document.getElementById('dem-lieu')?.value?.trim();
-  if (!annee || !lieu) { toast(T('dem_required'), 'error'); return; }
+  if (!/^\d{4}$/.test(annee || '') || !lieu) { toast(T('dem_required'), 'error'); return; }
 
-  const personnes = [..._demSelected].map(id => ({ id }));
-  const body = {
-    titre:      lieu,
-    type:       'demenagement',
-    date_debut: annee + '-01-01',
-    lieu:       lieu,
-    personnes,
-  };
+  const body = { type: 'demenagement', lieu, personnes: [..._demSelected].map(id => ({ id })) };
+  // Le formulaire ne montre que l'année et le lieu : le reste (jour exact, titre personnalisé,
+  // date de fin, description) n'est envoyé que s'il change, le serveur garde ce qui manque.
+  if (annee !== (_demAvant?.date_debut || '').substring(0,4)) body.date_debut = annee + '-01-01';
+  if (!_demAvant || _demAvant.titre === _demAvant.lieu) body.titre = lieu;
 
   try {
     if (_demEventId) {

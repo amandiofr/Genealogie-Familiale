@@ -11,13 +11,13 @@ $js = $vieuxSafari ? 'js/legacy' : 'js';
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
 <title>Notre Famille</title>
 <link rel="icon" type="image/png" href="familia.png">
 <meta name="version" content="2.1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&display=block" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=<?= $v('css/style.css') ?>">
-</head>
 </head>
 <body>
 
@@ -200,16 +200,16 @@ $js = $vieuxSafari ? 'js/legacy' : 'js';
 
 <!-- ── CARTE ─────────────────────────────────────────────────── -->
 <div id="view-carte" class="view" style="padding:0;">
-  <div style="padding:.8rem 1rem .4rem;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;background:var(--bg);position:sticky;top:56px;z-index:10;border-bottom:1px solid var(--border);">
+  <div style="padding:.8rem 1rem .4rem;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;background:var(--bg);position:sticky;top:var(--header-h,56px);z-index:10;border-bottom:1px solid var(--border);">
     <h2 id="view-carte-heading" style="font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:400;margin:0;white-space:nowrap;">Carte</h2>
     <button id="carte-play-btn" onclick="toggleCartePlay()" style="background:var(--accent);color:#fff;border:none;border-radius:6px;padding:4px 12px;cursor:pointer;font-size:1rem;">▶</button>
-    <input type="range" id="carte-slider" min="1800" max="2025" value="1900"
+    <input type="range" id="carte-slider" min="1800" max="<?= date('Y') ?>" value="1900"
            oninput="onCarteSlider(this.value)"
            style="flex:1;min-width:120px;accent-color:var(--accent);">
     <span id="carte-year-label" style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:500;min-width:4ch;text-align:right;">1900</span>
     <span id="carte-count" style="font-size:.78rem;color:var(--ink3);white-space:nowrap;"></span>
   </div>
-  <div id="carte-map" style="width:100%;height:calc(100vh - 110px);"></div>
+  <div id="carte-map" style="width:100%;height:calc(100vh - var(--header-h,56px) - 54px);"></div>
 </div>
 
 <!-- ── NEWS ──────────────────────────────────────────────────── -->
@@ -309,8 +309,9 @@ $js = $vieuxSafari ? 'js/legacy' : 'js';
     <h2 id="view-admin-password-heading" style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:400;margin-bottom:1.2rem;">Changer mon mot de passe</h2>
     <div class="form-card">
       <div class="form-grid">
-        <div class="fg"><label id="lbl-pwd-old">Ancien mot de passe</label><input type="password" id="pwd-old"></div>
-        <div class="fg"><label id="lbl-pwd-new">Nouveau mot de passe</label><input type="password" id="pwd-new"></div>
+        <div class="fg"><label id="lbl-pwd-old">Ancien mot de passe</label><input type="password" id="pwd-old" autocomplete="current-password"></div>
+        <div class="fg"><label id="lbl-pwd-new">Nouveau mot de passe</label><input type="password" id="pwd-new" autocomplete="new-password"></div>
+        <div class="fg"><label id="lbl-pwd-confirm">Confirmer le nouveau mot de passe</label><input type="password" id="pwd-confirm" autocomplete="new-password"></div>
       </div>
       <button class="btn-primary" onclick="changePassword()" style="font-size:.8rem;" id="btn-pwd-save">Modifier</button>
     </div>

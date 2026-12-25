@@ -6,6 +6,7 @@ let _carteMap = null;
 let _carteLieuxNorm = {};
 let _carteZIndex = 1;
 let _carteMarkers = {};
+// personId → { marker, pin, lat, lng }
 let _carteInfoWindow = null;
 let _cartePersons = [];
 let _carteLieux = {};
@@ -15,6 +16,7 @@ let _carteYearMax = new Date().getFullYear();
 let _cartePlaying = false;
 let _cartePlayTimer = null;
 let _carteAnimFrames = {};
+// personId → rAF id
 async function loadCarte() {
 	var _window$google;
 	const container = document.getElementById("carte-map");
@@ -261,6 +263,7 @@ function _renderCarteYear(year) {
 	if (!_carteMap) return;
 	// Calculer la position cible de chaque personne
 	const targets = {};
+	// personId → {lat, lng, geo, lieu}
 	_cartePersons.forEach((p) => {
 		const loc = _locForPersonAtYear(p, year);
 		const geo = loc ? _geoForLieu(loc.lieu) : null;
@@ -394,6 +397,13 @@ function toggleCartePlay() {
 	if (btn) btn.textContent = _cartePlaying ? "⏸" : "▶";
 	if (_cartePlaying) _cartePlayStep();
 	else clearTimeout(_cartePlayTimer);
+}
+// Quitter la carte arrête la lecture (elle continuerait sinon à tourner derrière les autres vues)
+function _arreterCarte() {
+	clearTimeout(_cartePlayTimer);
+	_cartePlaying = false;
+	const btn = document.getElementById("carte-play-btn");
+	if (btn) btn.textContent = "▶";
 }
 function _cartePlayStep() {
 	if (!_cartePlaying) return;

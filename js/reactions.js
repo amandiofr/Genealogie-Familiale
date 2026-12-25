@@ -42,20 +42,17 @@ function openReactPicker(btn, source, id, myReaction) {
 }
 
 async function toggleReactionEmoji(source, id, emoji, wasMine) {
-  // Trouver le conteneur à rafraîchir
-  const containerId = `react-${source}-${id}`;
-  const el = document.getElementById(containerId) ||
-             document.getElementById(`react-${source}-detail-${id}`);
-  const targetId = el?.id;
-  if (!targetId) return;
-  const compact = !targetId.includes('-detail-');
   try {
     if (wasMine) {
       await api('DELETE', `api/reactions.php?source=${source}&id=${id}`);
     } else {
       await api('POST', 'api/reactions.php', { source, source_id: id, emoji: _normEmoji(emoji) });
     }
-    await loadReactions(source, id, targetId, compact);
+    // La même réaction peut être visible deux fois : dans la liste et dans la fiche ouverte par-dessus
+    await Promise.all([
+      loadReactions(source, id, `react-${source}-${id}`, true),
+      loadReactions(source, id, `react-${source}-detail-${id}`),
+    ]);
   } catch(e) { toast(e.message, 'error'); }
 }
 
@@ -119,19 +116,8 @@ function _renderReactionBar(source, id, data, compact) {
   }
 }
 
-async function toggleReaction(source, id, btn) {
-  const wasMine = btn.classList.contains('react-mine');
-  const emoji   = btn.getAttribute('data-emoji');
-  const containerId = btn.closest('.react-bar')?.parentElement?.id;
-  if (!containerId) return;
-  try {
-    if (wasMine) {
-      await api('DELETE', `api/reactions.php?source=${source}&id=${id}`);
-    } else {
-      await api('POST', 'api/reactions.php', { source, source_id: id, emoji: _normEmoji(emoji) });
-    }
-    await loadReactions(source, id, containerId, false);
-  } catch(e) { toast(e.message, 'error'); }
+function toggleReaction(source, id, btn) {
+  return toggleReactionEmoji(source, id, btn.getAttribute('data-emoji'), btn.classList.contains('react-mine'));
 }
 
 function _bindReactionTooltips(container) {

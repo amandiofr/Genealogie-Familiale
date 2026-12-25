@@ -14,9 +14,6 @@ define('DB_USER',    'mon_utilisateur');
 define('DB_PASS',    'mon_mot_de_passe');
 define('DB_CHARSET', 'utf8mb4');
 
-// Clé secrète pour les sessions — générez une chaîne aléatoire longue
-define('SESSION_SECRET', 'changez-cette-cle-secrete-longue-et-aleatoire');
-
 // Dossier uploads (chemin absolu depuis la racine du projet)
 define('UPLOAD_DIR',  __DIR__ . '/uploads/');
 define('THUMB_DIR',   __DIR__ . '/uploads/thumbs/');

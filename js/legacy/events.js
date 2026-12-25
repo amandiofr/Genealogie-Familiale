@@ -4,7 +4,7 @@
 // ══════════════════════════════════════════════════════════════
 async function loadEvents() {
 	const all = await api("GET", "api/evenements.php");
-	const evts = all.filter((e) => e.type !== "demenagement" && (!_currentMembers || e.personne_ids.some((id) => inCurrentTreeDirect(id))));
+	const evts = all.filter((e) => e.type !== "demenagement" && (!_currentMembers || !e.personne_ids.length || e.personne_ids.some((id) => inCurrentTreeDirect(id))));
 	const el = document.getElementById("events-grid");
 	if (!evts.length) {
 		el.innerHTML = `<div class="empty"><div class="empty-icon">📅</div><div class="empty-title">${T("empty_events")}</div><div class="empty-sub">${T("empty_events_sub")}</div></div>`;
@@ -87,12 +87,7 @@ async function openEvent(id) {
     </div>`;
 	}
 	html += `</div>`;
-	const _mv_ev = document.getElementById("modal-person-view");
-	_mv_ev.innerHTML = html;
-	_mv_ev.style.maxWidth = "640px";
-	document.getElementById("modal-person-view-overlay").classList.add("open");
-	_mv_ev.scrollTop = 0;
-	history.replaceState(null, "", "#event/" + id);
+	afficherFiche(html, "event/" + id, "640px");
 	loadReactions("evenement", id, `react-evenement-detail-${id}`);
 }
 async function showEventForm(id) {
@@ -128,16 +123,11 @@ async function showEventForm(id) {
       </div>
       ${id ? `<div class="fg full" style="margin-top:.8rem;">
         <div class="fg-section-label">${T("lbl_add_photos")}</div>
-        <div class="upload-zone">
-          <input type="file" accept="image/*" multiple onchange="previewEventPhotos(this)">
-          <div class="upload-icon">📷</div>
-          <div class="upload-label">${T(_isTouch ? "lbl_upload_hint_touch" : "lbl_upload_hint")}<br><span style="font-size:.7rem;color:var(--ink3);">${T("lbl_upload_max")}</span></div>
-        </div>
-        <div class="upload-preview" id="evt-upload-preview"></div>
+        ${zonePhotos()}
       </div>` : ""}
       <div class="form-actions">
         <button class="btn-primary" onclick="saveEvent(${id || ""})">${T("form_save")}</button>
-        ${id ? `<button class="btn-secondary" onclick="uploadEventPhotos(${id})" style="font-size:.78rem;">📤 ${T("lbl_add_photos")}</button>` : ""}
+        ${id ? `<button class="btn-secondary" onclick="ajouterPhotos(saveEvent,${id})" style="font-size:.78rem;">📤 ${T("lbl_add_photos")}</button>` : ""}
         <button class="btn-secondary" onclick="closeOverlay('modal-form-event-overlay')">${T("form_cancel")}</button>
       </div>
     </div>`;
@@ -152,39 +142,6 @@ function checkDemenagementLieu() {
 	const show = type === "demenagement" && !lieu;
 	warn.style.display = show ? "" : "none";
 	if (show) warn.querySelector("span").textContent = T("warn_demenagement_lieu");
-}
-let pendingEventFiles = [];
-function previewEventPhotos(input) {
-	pendingEventFiles = Array.from(input.files);
-	const prev = document.getElementById("evt-upload-preview");
-	if (!prev) return;
-	prev.innerHTML = "";
-	pendingEventFiles.forEach((f) => {
-		const r = new FileReader();
-		r.onload = (e) => {
-			prev.innerHTML += `<img src="${e.target.result}" alt="">`;
-		};
-		r.readAsDataURL(f);
-	});
-}
-async function uploadEventPhotos(eventId) {
-	if (!pendingEventFiles.length) {
-		toast(T("error_no_photo"), "error");
-		return;
-	}
-	for (const f of pendingEventFiles) {
-		const fd = new FormData();
-		fd.append("photo", f);
-		await fetch(`api/evenements.php?id=${eventId}&sub=photos`, {
-			method: "POST",
-			body: fd
-		});
-	}
-	pendingEventFiles = [];
-	toast(T("toast_photos_added"));
-	closeOverlay("modal-form-event-overlay");
-	await loadEvents();
-	openEvent(eventId);
 }
 async function saveEvent(id) {
 	const sel = document.getElementById("fe-personnes");
@@ -203,22 +160,29 @@ async function saveEvent(id) {
 		return;
 	}
 	try {
-		if (id) await api("PUT", `api/evenements.php?id=${id}`, body);
-		else await api("POST", "api/evenements.php", body);
+		if (id) {
+			await api("PUT", `api/evenements.php?id=${id}`, body);
+			await envoyerPhotos(`api/evenements.php?id=${id}&sub=photos`);
+		} else await api("POST", "api/evenements.php", body);
 		closeOverlay("modal-form-event-overlay");
 		loadEvents();
 		toast(id ? T("toast_event_edited") : T("toast_event_added"));
 		if (id) openEvent(id);
+		// revenir sur la fiche modifiée
 	} catch (e) {
 		toast(e.message, "error");
 	}
 }
 async function deleteEvent(id) {
 	if (!confirm(T("confirm_delete_event"))) return;
-	await api("DELETE", `api/evenements.php?id=${id}`);
-	closeOverlay("modal-person-view-overlay");
-	loadEvents();
-	toast(T("toast_event_deleted"));
+	try {
+		await api("DELETE", `api/evenements.php?id=${id}`);
+		closeOverlay("modal-person-view-overlay");
+		loadEvents();
+		toast(T("toast_event_deleted"));
+	} catch (e) {
+		toast(e.message, "error");
+	}
 }
 // ══════════════════════════════════════════════════════════════
 //  ANECDOTES
@@ -228,7 +192,7 @@ async function loadAnecdotes() {
 	const filtered = all.filter((a) => !_currentMembers || !a.personne_ids.length || a.personne_ids.some((id) => inCurrentTreeDirect(id)));
 	const rows = await Promise.all(filtered.map((a) => translateFields(a, ["titre", "contenu"])));
 	for (let i = rows.length - 1; i > 0; i--) {
-		const j = Math.random() * i + 1 | 0;
+		const j = Math.random() * (i + 1) | 0;
 		[rows[i], rows[j]] = [rows[j], rows[i]];
 	}
 	const el = document.getElementById("anecdotes-list");
@@ -297,11 +261,7 @@ async function openAnecdote(id) {
 	html += `<div id="react-anecdote-detail-${id}"></div>`;
 	if (currentUser.role !== "lecteur") html += `<div style="display:flex;gap:8px;margin-top:1rem;"><button class="btn-secondary" style="flex:1;font-size:.78rem;" onclick="showAnecdoteForm(${id});closeOverlay('modal-person-view-overlay')">${T("btn_edit")}</button><button class="btn-danger" style="font-size:.78rem;" onclick="deleteAnecdote(${id})">🗑</button></div>`;
 	html += `</div>`;
-	const _mv_an = document.getElementById("modal-person-view");
-	_mv_an.innerHTML = html;
-	document.getElementById("modal-person-view-overlay").classList.add("open");
-	_mv_an.scrollTop = 0;
-	history.replaceState(null, "", "#anecdote/" + id);
+	afficherFiche(html, "anecdote/" + id);
 	loadReactions("anecdote", id, `react-anecdote-detail-${id}`);
 }
 async function showAnecdoteForm(id) {
@@ -331,52 +291,15 @@ async function showAnecdoteForm(id) {
       </div>
       ${id ? `<div class="fg full" style="margin-top:.8rem;">
         <div class="fg-section-label">${T("lbl_add_photos")}</div>
-        <div class="upload-zone">
-          <input type="file" accept="image/*" multiple onchange="previewAnecdotePhotos(this)">
-          <div class="upload-icon">📷</div>
-          <div class="upload-label">${T(_isTouch ? "lbl_upload_hint_touch" : "lbl_upload_hint")}<br><span style="font-size:.7rem;color:var(--ink3);">${T("lbl_upload_max")}</span></div>
-        </div>
-        <div class="upload-preview" id="anec-upload-preview"></div>
+        ${zonePhotos()}
       </div>` : ""}
       <div class="form-actions">
         <button class="btn-primary" onclick="saveAnecdote(${id || ""})">${T("form_save")}</button>
-        ${id ? `<button class="btn-secondary" onclick="uploadAnecdotePhotos(${id})" style="font-size:.78rem;">📤 ${T("lbl_add_photos")}</button>` : ""}
+        ${id ? `<button class="btn-secondary" onclick="ajouterPhotos(saveAnecdote,${id})" style="font-size:.78rem;">📤 ${T("lbl_add_photos")}</button>` : ""}
         <button class="btn-secondary" onclick="closeOverlay('modal-form-anecdote-overlay')">${T("form_cancel")}</button>
       </div>
     </div>`;
 	document.getElementById("modal-form-anecdote-overlay").classList.add("open");
-}
-let pendingAnecdoteFiles = [];
-function previewAnecdotePhotos(input) {
-	pendingAnecdoteFiles = Array.from(input.files);
-	const prev = document.getElementById("anec-upload-preview");
-	if (!prev) return;
-	prev.innerHTML = "";
-	pendingAnecdoteFiles.forEach((f) => {
-		const r = new FileReader();
-		r.onload = (e) => {
-			prev.innerHTML += `<img src="${e.target.result}" alt="">`;
-		};
-		r.readAsDataURL(f);
-	});
-}
-async function uploadAnecdotePhotos(anecdoteId) {
-	if (!pendingAnecdoteFiles.length) {
-		toast(T("error_no_photo"), "error");
-		return;
-	}
-	for (const f of pendingAnecdoteFiles) {
-		const fd = new FormData();
-		fd.append("photo", f);
-		await fetch(`api/anecdotes.php?id=${anecdoteId}&sub=photos`, {
-			method: "POST",
-			body: fd
-		});
-	}
-	pendingAnecdoteFiles = [];
-	toast(T("toast_photos_added"));
-	closeOverlay("modal-form-anecdote-overlay");
-	loadAnecdotes();
 }
 async function setAnecdoteAvatar(anecdoteId, photoId) {
 	try {
@@ -394,6 +317,7 @@ async function deleteAnecdotePhoto(anecdoteId, photoId) {
 		await api("DELETE", `api/anecdotes.php?id=${anecdoteId}&sub=photos&subid=${photoId}`);
 		toast(T("toast_anec_edited"));
 		openAnecdote(anecdoteId);
+		loadAnecdotes();
 	} catch (e) {
 		toast(e.message, "error");
 	}
@@ -413,8 +337,10 @@ async function saveAnecdote(id) {
 		return;
 	}
 	try {
-		if (id) await api("PUT", `api/anecdotes.php?id=${id}`, body);
-		else await api("POST", "api/anecdotes.php", body);
+		if (id) {
+			await api("PUT", `api/anecdotes.php?id=${id}`, body);
+			await envoyerPhotos(`api/anecdotes.php?id=${id}&sub=photos`);
+		} else await api("POST", "api/anecdotes.php", body);
 		closeOverlay("modal-form-anecdote-overlay");
 		loadAnecdotes();
 		toast(id ? T("toast_anec_edited") : T("toast_anec_added"));
@@ -425,8 +351,12 @@ async function saveAnecdote(id) {
 }
 async function deleteAnecdote(id) {
 	if (!confirm(T("confirm_delete_anec"))) return;
-	await api("DELETE", `api/anecdotes.php?id=${id}`);
-	closeOverlay("modal-person-view-overlay");
-	loadAnecdotes();
-	toast(T("toast_anec_deleted"));
+	try {
+		await api("DELETE", `api/anecdotes.php?id=${id}`);
+		closeOverlay("modal-person-view-overlay");
+		loadAnecdotes();
+		toast(T("toast_anec_deleted"));
+	} catch (e) {
+		toast(e.message, "error");
+	}
 }

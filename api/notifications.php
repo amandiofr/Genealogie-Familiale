@@ -33,15 +33,16 @@ if ($method === 'POST') {
     }
 }
 
-// ── PUT mettre à jour les arbres d'un email ───────────────────────────────────
+// ── PUT mettre à jour les arbres d'un email (liste vide = tous les arbres, y compris futurs) ───────────────────────────────────
 if ($method === 'PUT' && $id) {
     $b      = body();
     $arbres = is_array($b['arbres'] ?? null) ? array_values(array_filter(array_map('trim', $b['arbres']))) : [];
-    $db->prepare("DELETE FROM notification_email_arbres WHERE email_id=?")->execute([$id]);
-    if ($arbres) {
-        $ins = $db->prepare("INSERT INTO notification_email_arbres (email_id, arbre_id) VALUES (?,?)");
+    ligne_ou_404($db, 'notification_emails', $id);
+    en_transaction($db, function () use ($db, $id, $arbres) {
+        $db->prepare('DELETE FROM notification_email_arbres WHERE email_id=?')->execute([$id]);
+        $ins = $db->prepare('INSERT IGNORE INTO notification_email_arbres (email_id, arbre_id) VALUES (?,?)');
         foreach ($arbres as $a) $ins->execute([$id, $a]);
-    }
+    });
     json_out(['ok' => true]);
 }
 

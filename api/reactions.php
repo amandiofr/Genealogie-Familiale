@@ -21,16 +21,9 @@ if ($method === 'GET') {
     $sourceId = (int)($_GET['id'] ?? 0);
     if (!in_array($source, $VALID_SOURCES) || !$sourceId) json_error('Paramètres manquants');
 
-    try {
-        $st = $db->prepare("
-            SELECT emoji, display_name
-            FROM reactions
-            WHERE source = ? AND source_id = ?
-            ORDER BY created_at
-        ");
-        $st->execute([$source, $sourceId]);
-        $rows = $st->fetchAll();
-    } catch (\PDOException $e) { json_error($e->getMessage()); }
+    $st = $db->prepare('SELECT emoji, display_name FROM reactions WHERE source = ? AND source_id = ? ORDER BY created_at');
+    $st->execute([$source, $sourceId]);
+    $rows = $st->fetchAll();
 
     $grouped = [];
     foreach ($rows as $row) {

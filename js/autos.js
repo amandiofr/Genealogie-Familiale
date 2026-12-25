@@ -79,17 +79,12 @@ async function openAuto(id) {
     </div>`;
   }
   html += `</div>`;
-  const _mv = document.getElementById('modal-person-view');
-  _mv.innerHTML = html;
-  _mv.style.maxWidth = '560px';
-  document.getElementById('modal-person-view-overlay').classList.add('open');
-  _mv.scrollTop = 0;
-  history.replaceState(null, '', '#auto/' + id);
+  afficherFiche(html, 'auto/' + id, '560px');
 }
 
 async function showAutoForm(id) {
   let a = null;
-  if (id) { try { a = await api('GET', `api/autos.php?id=${id}`); } catch {} }
+  if (id) { try { a = await api('GET', `api/autos.php?id=${id}`); } catch(err) { toast(err.message, 'error'); return; } }
 
   // Pre-select owner: existing record > authorName picker > none
   const defaultOwner = a ? a.personne_id : (people.find(p => p.prenom === authorName)?.id ?? null);
@@ -113,46 +108,15 @@ async function showAutoForm(id) {
       </div>
       ${id ? `<div class="fg full" style="margin-top:.8rem;">
         <div class="fg-section-label">${T('lbl_add_photos')}</div>
-        <div class="upload-zone">
-          <input type="file" accept="image/*" multiple onchange="previewAutoPhotos(this)">
-          <div class="upload-icon">📷</div>
-          <div class="upload-label">${T(_isTouch?'lbl_upload_hint_touch':'lbl_upload_hint')}<br><span style="font-size:.7rem;color:var(--ink3);">${T('lbl_upload_max')}</span></div>
-        </div>
-        <div class="upload-preview" id="auto-upload-preview"></div>
+        ${zonePhotos()}
       </div>` : ''}
       <div class="form-actions">
         <button class="btn-primary" onclick="saveAuto(${id||''})">${T('form_save')}</button>
-        ${id ? `<button class="btn-secondary" onclick="uploadAutoPhotos(${id})" style="font-size:.78rem;">📤 ${T('lbl_add_photos')}</button>` : ''}
+        ${id ? `<button class="btn-secondary" onclick="ajouterPhotos(saveAuto,${id})" style="font-size:.78rem;">📤 ${T('lbl_add_photos')}</button>` : ''}
         <button class="btn-secondary" onclick="closeOverlay('modal-form-auto-overlay')">${T('form_cancel')}</button>
       </div>
     </div>`;
   document.getElementById('modal-form-auto-overlay').classList.add('open');
-}
-
-let pendingAutoFiles = [];
-function previewAutoPhotos(input) {
-  pendingAutoFiles = Array.from(input.files);
-  const prev = document.getElementById('auto-upload-preview');
-  if (!prev) return;
-  prev.innerHTML = '';
-  pendingAutoFiles.forEach(f => {
-    const r = new FileReader();
-    r.onload = e => { prev.innerHTML += `<img src="${e.target.result}" alt="">`; };
-    r.readAsDataURL(f);
-  });
-}
-
-async function uploadAutoPhotos(autoId) {
-  if (!pendingAutoFiles.length) { toast(T('error_no_photo'), 'error'); return; }
-  for (const f of pendingAutoFiles) {
-    const fd = new FormData();
-    fd.append('photo', f);
-    await fetch(`api/autos.php?id=${autoId}&sub=photos`, { method: 'POST', body: fd });
-  }
-  pendingAutoFiles = [];
-  toast(T('toast_photos_added'));
-  closeOverlay('modal-form-auto-overlay');
-  loadAutos();
 }
 
 async function setAutoAvatar(autoId, photoId) {
@@ -170,6 +134,7 @@ async function deleteAutoPhoto(autoId, photoId) {
     await api('DELETE', `api/autos.php?id=${autoId}&sub=photos&subid=${photoId}`);
     toast(T('toast_auto_edited'));
     openAuto(autoId);
+    loadAutos();
   } catch(e) { toast(e.message, 'error'); }
 }
 
@@ -185,8 +150,10 @@ async function saveAuto(id) {
     personne_id: document.getElementById('fau-owner').value || null,
   };
   try {
-    if (id) await api('PUT', `api/autos.php?id=${id}`, body);
-    else     await api('POST', 'api/autos.php', body);
+    if (id) {
+      await api('PUT', `api/autos.php?id=${id}`, body);
+      await envoyerPhotos(`api/autos.php?id=${id}&sub=photos`);
+    } else await api('POST', 'api/autos.php', body);
     closeOverlay('modal-form-auto-overlay'); loadAutos(); toast(id ? T('toast_auto_edited') : T('toast_auto_added'));
     if (id) openAuto(id);
   } catch(e) { toast(e.message, 'error'); }
@@ -194,6 +161,8 @@ async function saveAuto(id) {
 
 async function deleteAuto(id) {
   if (!confirm(T('confirm_delete_auto'))) return;
-  await api('DELETE', `api/autos.php?id=${id}`);
-  closeOverlay('modal-person-view-overlay'); loadAutos(); toast(T('toast_auto_deleted'));
+  try {
+    await api('DELETE', `api/autos.php?id=${id}`);
+    closeOverlay('modal-person-view-overlay'); loadAutos(); toast(T('toast_auto_deleted'));
+  } catch(e) { toast(e.message, 'error'); }
 }

@@ -28,19 +28,14 @@ async function loadTimeline() {
   });
 
   // Événements de l'arbre courant (membres directs uniquement, sans conjoints)
-  const _directMembers = (() => {
-    if (!_currentArbreId || !_arbres.length) return null;
-    const arbre = _arbres.find(a => a.id === _currentArbreId);
-    return arbre ? new Set(arbre.membres.map(Number)) : null;
-  })();
-  const isDirect = id => _directMembers ? _directMembers.has(Number(id)) : inCurrentTreeDirect(Number(id));
+  const isDirect = id => inCurrentTreeDirect(id);
   const pairKey = (a, b) => [Number(a), Number(b)].sort((x, y) => x - y).join('-');
   const conjointLinks = (_allLiens || []).filter(l => l.type === 'conjoint');
   const linkByPair = new Map(conjointLinks.map(l => [pairKey(l.personne_a, l.personne_b), l]));
 
   // Mariages saisis comme événement ; sans date, on reprend celle du lien conjoint du couple
   const coveredPairs = new Set();
-  const filteredEvts = evts.filter(e => e.type === 'mariage' && (!_directMembers || e.personne_ids.some(id => _directMembers.has(id))));
+  const filteredEvts = evts.filter(e => e.type === 'mariage' && (!e.personne_ids.length || e.personne_ids.some(isDirect)));
   filteredEvts.forEach(e => {
     const ids = e.personne_ids || [];
     let linkDate = null;

@@ -32,10 +32,11 @@ export function encodeHTML(s) {
 export function encodeLignes(s) { return encodeHTML(s || '').replace(/\n/g, '<br>'); }
 
 export function calcAge(p) {
-  if (!p.naissance) return null;
-  const b = new Date(p.naissance);
-  const e = p.deces ? new Date(p.deces) : new Date();
-  return Math.floor((e - b) / 31557600000);
+  if (!p.naissance || (isDeceased(p) && !p.deces)) return null;
+  const auj = new Date();
+  const [a1, m1, j1] = p.naissance.split('-').map(Number);
+  const [a2, m2, j2] = p.deces ? p.deces.split('-').map(Number) : [auj.getFullYear(), auj.getMonth() + 1, auj.getDate()];
+  return a2 - a1 - (m2 < m1 || (m2 === m1 && j2 < j1) ? 1 : 0);
 }
 
 export function isDeceased(p) {

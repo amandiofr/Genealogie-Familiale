@@ -92,6 +92,15 @@ describe('calcAge', () => {
     expect(calcAge({ naissance: null })).toBeNull();
     expect(calcAge({ naissance: '' })).toBeNull();
   });
+  it('change le jour exact de l\'anniversaire, années bissextiles comprises', () => {
+    for (let annee = 1990; annee < 2090; annee++) {
+      expect(calcAge({ naissance: '1990-06-15', deces: `${annee}-06-15` })).toBe(annee - 1990);
+      if (annee > 1990) expect(calcAge({ naissance: '1990-06-15', deces: `${annee}-06-14` })).toBe(annee - 1991);
+    }
+  });
+  it('est inconnu pour un défunt sans date de décès', () => {
+    expect(calcAge({ naissance: '1890-01-01', deces: null, vivant: 0 })).toBeNull();
+  });
   // Note: calcAge sans décès utilise new Date() — ne pas tester de valeur fixe
   it('retourne un nombre pour une personne vivante sans décès', () => {
     const age = calcAge({ naissance: '1950-01-01', deces: null });
