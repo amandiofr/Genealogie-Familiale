@@ -10,6 +10,11 @@ function logAccess(type, elementId = null, elementName = null) {
 //  ARBRES — filtre global
 // ══════════════════════════════════════════════════════════════
 const _isTouch = window.matchMedia("(pointer:coarse)").matches;
+// TV : Android sans pointeur tactile (la Shield annonce une souris, d'autres TV n'annoncent rien).
+// Ne pas se fier à maxTouchPoints : certaines TV déclarent un écran tactile qu'elles n'ont pas.
+const _isTele = /Android/.test(navigator.userAgent) && !window.matchMedia("(any-pointer:coarse)").matches;
+if (_isTele) document.documentElement.classList.add("tele");
+// voir « TV » dans css/style.css
 let _arbres = [], _currentArbreId = null, _currentMembers = null;
 let _allLiens = [];
 let _subtreeRootId = null;
@@ -221,14 +226,10 @@ async function init() {
 	}
 	// nav — attaché avant tout appel potentiellement plantant
 	document.getElementById("nav").addEventListener("click", (e) => {
-		// Dropdown admin toggle
-		if (e.target.closest("#nav-admin") && !e.target.closest("[data-view]")) {
-			document.getElementById("admin-dropdown").classList.toggle("open");
-			return;
-		}
-		// Dropdown plus toggle
-		if (e.target.closest("#nav-plus") && !e.target.closest("[data-view]")) {
-			document.getElementById("plus-dropdown").classList.toggle("open");
+		for (const nom of ["admin", "plus"]) {
+			if (!e.target.closest("#nav-" + nom)) continue;
+			const menu = document.getElementById(nom + "-dropdown");
+			if (menu.classList.toggle("open")) garderDansEcran(menu);
 			return;
 		}
 		const btn = e.target.closest("button[data-view]");
@@ -513,13 +514,30 @@ function ajouterPhotos(enregistrer, id) {
 	}
 	enregistrer(id);
 }
+// Menu qui vient de s'ouvrir : le ramène dans l'écran s'il en dépasse, et le fait défiler s'il est trop haut.
+// La marge reste sous les 9 px du pointeur de BLBrowser, pour qu'en bas de l'écran il soit encore sur le menu.
+function garderDansEcran(menu) {
+	const marge = 4;
+	Object.assign(menu.style, {
+		transform: "",
+		maxHeight: "",
+		overflowY: "auto"
+	});
+	const b = menu.getBoundingClientRect();
+	const dx = Math.max(marge - b.left, Math.min(0, document.documentElement.clientWidth - marge - b.right));
+	const dy = Math.max(0, marge - b.top);
+	if (dx || dy) menu.style.transform = `translate(${dx}px,${dy}px)`;
+	menu.style.maxHeight = Math.max(80, window.innerHeight - marge - b.top - dy) + "px";
+}
 // Fiche ouverte dans la fenêtre partagée par toutes les rubriques
 function afficherFiche(html, hash, largeur = "") {
 	const fenetre = document.getElementById("modal-person-view");
+	const fond = document.getElementById("modal-person-view-overlay");
 	fenetre.innerHTML = html;
 	fenetre.style.maxWidth = largeur;
-	document.getElementById("modal-person-view-overlay").classList.add("open");
-	fenetre.scrollTop = 0;
+	fond.classList.add("open");
+	fenetre.scrollTop = fond.scrollTop = 0;
+	// sur TV, c'est le fond qui défile
 	history.replaceState(null, "", "#" + hash);
 }
 // ══════════════════════════════════════════════════════════════
@@ -699,3 +717,12 @@ function avatarHTML(p, cls = "p-avatar") {
 	if (window.ResizeObserver) new ResizeObserver(lockTree).observe(document.body);
 	lockTree();
 })();
+// TV : une fiche arrivée en bout de course laisserait le pointeur faire défiler la page derrière elle.
+// La page reste où elle était tant qu'une fiche, un formulaire ou une photo est ouvert.
+if (_isTele) {
+	let hauteurPage = window.scrollY;
+	window.addEventListener("scroll", () => {
+		if (document.querySelector(".overlay.open,.lightbox.open")) window.scrollTo(0, hauteurPage);
+		else hauteurPage = window.scrollY;
+	}, { passive: true });
+}

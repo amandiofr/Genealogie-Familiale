@@ -2174,6 +2174,7 @@ function toggleLangMenu() {
   const btn  = document.getElementById('lang-btn');
   const open = menu.style.display === 'block';
   menu.style.display = open ? 'none' : 'block';
+  if (!open) garderDansEcran(menu);
   btn.setAttribute('aria-expanded', String(!open));
 }
 function closeLangMenu() {

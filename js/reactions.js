@@ -36,6 +36,7 @@ function openReactPicker(btn, source, id, myReaction) {
   const rect = btn.getBoundingClientRect();
   picker.style.left = (rect.left + rect.width / 2 - picker.offsetWidth / 2) + 'px';
   picker.style.top  = (rect.top - picker.offsetHeight - 6) + 'px';
+  garderDansEcran(picker);
 
   // Fermer si clic ailleurs
   setTimeout(() => document.addEventListener('click', _closeReactPicker, { once: true }), 0);

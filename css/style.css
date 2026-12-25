@@ -60,6 +60,14 @@ nav button.active{background:var(--ink);color:var(--bg);}
 #view-tree.active{display:flex;flex-direction:column;}
 #view-tree .tree-wrap{overflow:auto;flex:1;min-height:0;cursor:grab;user-select:none;padding-bottom:env(safe-area-inset-bottom,0px);}
 #view-tree .tree-wrap:active{cursor:grabbing;}
+/* TV (classe posée par js/init.js) : le pointeur à la télécommande ne fait défiler qu'arrivé au bord de l'écran, et
+   seulement ce qui se trouve sous lui. L'arbre garde donc toute sa hauteur et défile avec le menu, d'un seul bloc ;
+   une fiche défile avec le fond gris qui l'entoure, car c'est lui que le pointeur touche en haut et en bas. */
+.tele #view-tree{height:auto;min-height:calc(100vh - var(--header-h,56px));overflow:visible;}
+.tele #view-tree .tree-wrap{flex:1 0 auto;overflow-x:auto;overflow-y:hidden;}
+.tele .overlay{align-items:flex-start;overflow-y:auto;}
+.tele .modal{max-height:none;margin:auto;}
+.tele .admin-dropdown button{padding:4px 12px;} /* les 11 lignes du menu Admin tiennent dans l'écran */
 .tree-hint{text-align:center;color:var(--ink3);font-size:.75rem;padding:4px 0 8px;letter-spacing:.02em;}
 #tree-svg{display:block;}
 /* Cartes personnes dans le SVG (foreignObject) */

@@ -454,9 +454,10 @@ function enableDrag(el) {
 		if (e.target.closest(".p-card")) return;
 		dragging = true;
 		startX = e.pageX - el.offsetLeft;
-		startY = e.pageY - el.offsetTop;
+		startY = e.clientY;
 		scrollLeft = el.scrollLeft;
-		scrollTop = el.scrollTop;
+		scrollTop = _isTele ? window.scrollY : el.scrollTop;
+		// sur TV, c'est la page qui défile en hauteur
 	});
 	el.addEventListener("mouseleave", () => dragging = false);
 	el.addEventListener("mouseup", () => dragging = false);
@@ -464,6 +465,8 @@ function enableDrag(el) {
 		if (!dragging) return;
 		e.preventDefault();
 		el.scrollLeft = scrollLeft - (e.pageX - el.offsetLeft - startX);
-		el.scrollTop = scrollTop - (e.pageY - el.offsetTop - startY);
+		const haut = scrollTop - (e.clientY - startY);
+		if (_isTele) window.scrollTo(0, haut);
+		else el.scrollTop = haut;
 	});
 }

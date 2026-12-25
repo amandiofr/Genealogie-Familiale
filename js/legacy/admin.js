@@ -590,7 +590,10 @@ function _clearEntityHash() {
 	if (/^#(person|event|anecdote|tresor|recette|auto)\/\d+$/.test(window.location.hash)) _restoreViewHash();
 }
 function closeOverlay(id) {
-	document.getElementById(id).classList.remove("open");
+	const fond = document.getElementById(id);
+	fond.scrollTop = 0;
+	// sur TV, c'est le fond qui défile : la prochaine ouverture repart du haut
+	fond.classList.remove("open");
 	if (id === "modal-person-view-overlay") _clearEntityHash();
 }
 // Z-index dynamique : le dernier ouvert est devant

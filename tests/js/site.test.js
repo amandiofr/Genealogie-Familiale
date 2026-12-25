@@ -133,3 +133,28 @@ describe('traduction', () => {
   });
 });
 
+describe('télévision', () => {
+  const appareil = (userAgent, tactile) => siteSur({ navigator: { userAgent }, scrollY: 0, matchMedia: r => ({ matches: tactile && r.includes('coarse') }) });
+  it('reconnaît un Android sans pointeur tactile, et rien d’autre', () => {
+    expect(appareil('Mozilla/5.0 (Linux; Android 11; SHIELD Android TV; wv)', false).faire('_isTele')).toBe(true);
+    expect(appareil('Mozilla/5.0 (Linux; Android 16; SM-S931U1; wv) Mobile', true).faire('_isTele')).toBe(false);
+    expect(appareil('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', false).faire('_isTele')).toBe(false);
+  });
+});
+
+describe('menus gardés dans l’écran', () => {
+  // Écran de 960 × 540, comme la TV ; renvoie le style donné à un menu placé là
+  const place = (left, top, right, bottom) => {
+    const s = siteSur({ innerHeight: 540 });
+    s.page.document = { documentElement: { clientWidth: 960 } };
+    const menu = { style: {}, getBoundingClientRect: () => ({ left, top, right, bottom }) };
+    s.page.garderDansEcran(menu);
+    return menu.style;
+  };
+  it('ne déplace pas un menu déjà visible', () => expect(place(100, 110, 260, 300).transform).toBe(''));
+  it('ramène un menu sorti à gauche (« Plus » sur TV) ou à droite', () => {
+    expect(place(-61, 125, 99, 331).transform).toBe('translate(65px,0px)');
+    expect(place(850, 125, 1010, 331).transform).toBe('translate(-54px,0px)');
+  });
+  it('fait défiler un menu trop haut', () => expect(place(100, 125, 260, 567).maxHeight).toBe('411px'));
+});
