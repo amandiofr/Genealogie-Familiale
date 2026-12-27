@@ -298,10 +298,8 @@ async function _handleHash(hash) {
     document.getElementById('sort-btn-date')?.classList.toggle('active', currentSort === 'date');
     document.getElementById('sort-btn-alpha')?.classList.toggle('active', currentSort === 'alpha');
     document.getElementById('sort-btn-birthday')?.classList.toggle('active', currentSort === 'birthday');
-    document.querySelectorAll('.filter-btn').forEach(b =>
-      b.classList.toggle('active', (b.getAttribute('data-filter') ?? 'all') === currentFilter)
-    );
-    document.getElementById('sort-btn-' + currentSort)?.classList.add('active');
+    // Filtres seulement : les boutons de tri ont aussi la classe filter-btn, mais pas de data-filter
+    document.querySelectorAll('.filter-btn[data-filter]').forEach(b => b.classList.toggle('active', b.dataset.filter === currentFilter));
     return;
   }
   if (_validViews.includes(hash)) {
@@ -465,7 +463,7 @@ function showView(name) {
   const navBtn = document.querySelector(`nav button[data-view="${name}"]`);
   if (navBtn) navBtn.classList.add('active');
   if (name.startsWith('admin-') || name === 'quality') document.getElementById('nav-admin')?.classList.add('active');
-  const _plusViews = ['anecdotes','tresors','recettes','autos','timeline'];
+  const _plusViews = ['list','anecdotes','tresors','recettes','autos','timeline'];
   if (_plusViews.includes(name)) document.getElementById('nav-plus')?.classList.add('active');
   // Charger les données
   if (name==='tree')             { centerTree(); }

@@ -317,7 +317,7 @@ async function _handleHash(hash) {
 	if (hash === "carte" && !document.querySelector("nav button[data-view=\"carte\"]")) return;
 	const membersMatch = hash.match(/^list\?(.*)$/);
 	if (membersMatch) {
-		var _document$getElementB3, _document$getElementB4, _document$getElementB5, _document$getElementB6;
+		var _document$getElementB3, _document$getElementB4, _document$getElementB5;
 		const params = new URLSearchParams(membersMatch[1]);
 		const arbre = params.get("arbre");
 		if (arbre && _arbres.find((a) => a.id === arbre)) {
@@ -348,11 +348,8 @@ async function _handleHash(hash) {
 		(_document$getElementB3 = document.getElementById("sort-btn-date")) === null || _document$getElementB3 === void 0 ? void 0 : _document$getElementB3.classList.toggle("active", currentSort === "date");
 		(_document$getElementB4 = document.getElementById("sort-btn-alpha")) === null || _document$getElementB4 === void 0 ? void 0 : _document$getElementB4.classList.toggle("active", currentSort === "alpha");
 		(_document$getElementB5 = document.getElementById("sort-btn-birthday")) === null || _document$getElementB5 === void 0 ? void 0 : _document$getElementB5.classList.toggle("active", currentSort === "birthday");
-		document.querySelectorAll(".filter-btn").forEach((b) => {
-			var _b$getAttribute;
-			return b.classList.toggle("active", ((_b$getAttribute = b.getAttribute("data-filter")) !== null && _b$getAttribute !== void 0 ? _b$getAttribute : "all") === currentFilter);
-		});
-		(_document$getElementB6 = document.getElementById("sort-btn-" + currentSort)) === null || _document$getElementB6 === void 0 ? void 0 : _document$getElementB6.classList.add("active");
+		// Filtres seulement : les boutons de tri ont aussi la classe filter-btn, mais pas de data-filter
+		document.querySelectorAll(".filter-btn[data-filter]").forEach((b) => b.classList.toggle("active", b.dataset.filter === currentFilter));
 		return;
 	}
 	if (_validViews.includes(hash)) {
@@ -549,28 +546,29 @@ function _restoreViewHash() {
 	history.replaceState(null, "", window.location.pathname + window.location.search + _lastViewHash);
 }
 function showView(name) {
-	var _document$getElementB7, _document$getElementB8, _document$getElementB9, _document$getElementB10;
+	var _document$getElementB6, _document$getElementB7, _document$getElementB8, _document$getElementB9;
 	if (name !== "carte") _arreterCarte();
 	document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
 	document.querySelectorAll("nav button").forEach((b) => b.classList.remove("active"));
 	document.getElementById("view-" + name).classList.add("active");
-	(_document$getElementB7 = document.getElementById("admin-dropdown")) === null || _document$getElementB7 === void 0 ? void 0 : _document$getElementB7.classList.remove("open");
-	(_document$getElementB8 = document.getElementById("plus-dropdown")) === null || _document$getElementB8 === void 0 ? void 0 : _document$getElementB8.classList.remove("open");
+	(_document$getElementB6 = document.getElementById("admin-dropdown")) === null || _document$getElementB6 === void 0 ? void 0 : _document$getElementB6.classList.remove("open");
+	(_document$getElementB7 = document.getElementById("plus-dropdown")) === null || _document$getElementB7 === void 0 ? void 0 : _document$getElementB7.classList.remove("open");
 	_lastViewHash = "#" + name;
 	history.replaceState(null, "", _lastViewHash);
 	logAccess("vue", null, name);
 	// Marquer le bouton nav actif
 	const navBtn = document.querySelector(`nav button[data-view="${name}"]`);
 	if (navBtn) navBtn.classList.add("active");
-	if (name.startsWith("admin-") || name === "quality") (_document$getElementB9 = document.getElementById("nav-admin")) === null || _document$getElementB9 === void 0 ? void 0 : _document$getElementB9.classList.add("active");
+	if (name.startsWith("admin-") || name === "quality") (_document$getElementB8 = document.getElementById("nav-admin")) === null || _document$getElementB8 === void 0 ? void 0 : _document$getElementB8.classList.add("active");
 	const _plusViews = [
+		"list",
 		"anecdotes",
 		"tresors",
 		"recettes",
 		"autos",
 		"timeline"
 	];
-	if (_plusViews.includes(name)) (_document$getElementB10 = document.getElementById("nav-plus")) === null || _document$getElementB10 === void 0 ? void 0 : _document$getElementB10.classList.add("active");
+	if (_plusViews.includes(name)) (_document$getElementB9 = document.getElementById("nav-plus")) === null || _document$getElementB9 === void 0 ? void 0 : _document$getElementB9.classList.add("active");
 	// Charger les données
 	if (name === "tree") {
 		centerTree();
