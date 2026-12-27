@@ -381,9 +381,9 @@ async function showPersonForm(id) {
         <div class="fg"><label>${T('form_nom')}</label><input id="fp-nom" value="${encodeHTML(p?.nom||'')}"></div>
         <div class="fg"><label>${T('form_nom_naiss')}</label><input id="fp-maiden" value="${encodeHTML(p?.nom_naiss||'')}"></div>
         <div class="fg"><label>${T('form_genre')}</label><select id="fp-genre"><option value="male"${p?.genre==='male'?' selected':''}>${T('form_homme')}</option><option value="female"${p?.genre==='female'?' selected':''}>${T('form_femme')}</option><option value="autre"${p?.genre==='autre'?' selected':''}>${T('form_autre')}</option></select></div>
-        <div class="fg"><label>${T('form_naiss')}</label><input type="date" id="fp-naiss" value="${encodeHTML(p?.naissance||'')}"></div>
+        <div class="fg"><label>${T('form_naiss')}</label>${champDate('fp-naiss',p?.naissance)}</div>
         <div class="fg"><label>${T('form_lieu_naiss')}</label><input id="fp-lieu-naiss" value="${encodeHTML(p?.lieu_naiss||'')}"></div>
-        <div class="fg"><label>${T('form_deces')}</label><input type="date" id="fp-deces" value="${encodeHTML(p?.deces||'')}"></div>
+        <div class="fg"><label>${T('form_deces')}</label>${champDate('fp-deces',p?.deces)}</div>
         <div class="fg"><label>${T('form_lieu_deces')}</label><input id="fp-lieu-deces" value="${encodeHTML(p?.lieu_deces||'')}"></div>
         <div class="fg full"><label>${T('form_generation')}</label><select id="fp-gen">${genOptions}</select></div>
         <div class="fg full"><label>${T('form_job')}</label><input id="fp-job" value="${encodeHTML(p?.profession||'')}"></div>
@@ -415,14 +415,15 @@ async function showPersonForm(id) {
 }
 
 async function savePerson(id) {
+  if(!datesOk('fp-naiss','fp-deces')) return;
   const body={
     prenom:   document.getElementById('fp-prenom').value.trim(),
     nom:      document.getElementById('fp-nom').value.trim(),
     nom_naiss:document.getElementById('fp-maiden').value.trim()||null,
     genre:    document.getElementById('fp-genre').value,
-    naissance:document.getElementById('fp-naiss').value||null,
+    naissance:lireDate('fp-naiss'),
     lieu_naiss:document.getElementById('fp-lieu-naiss').value.trim()||null,
-    deces:    document.getElementById('fp-deces').value||null,
+    deces:    lireDate('fp-deces'),
     lieu_deces:document.getElementById('fp-lieu-deces').value.trim()||null,
     generation:parseInt(document.getElementById('fp-gen').value),
     profession:document.getElementById('fp-job').value.trim()||null,
@@ -651,8 +652,8 @@ async function showLienForm(personId) {
       </div>
       <div class="fg"><label>${T('form_lien_with')}</label><select id="lf-other">${others}</select></div>
       <div class="form-grid">
-        <div class="fg"><label>${T('lbl_date_debut')}</label><input type="date" id="lf-debut"></div>
-        <div class="fg"><label>${T('lbl_date_fin')}</label><input type="date" id="lf-fin"></div>
+        <div class="fg"><label>${T('lbl_date_debut')}</label>${champDate('lf-debut')}</div>
+        <div class="fg"><label>${T('lbl_date_fin')}</label>${champDate('lf-fin')}</div>
       </div>
       <div class="fg"><label>${T('lbl_notes')}</label><input id="lf-notes" placeholder="${T('ph_notes_lien')}"></div>
       <div class="form-actions">
@@ -665,10 +666,11 @@ async function showLienForm(personId) {
 }
 
 async function saveLien(personId) {
+  if (!datesOk('lf-debut', 'lf-fin')) return;
   const typeRaw = document.getElementById('lf-type').value;
   const otherId = document.getElementById('lf-other').value;
-  const debut   = document.getElementById('lf-debut').value || null;
-  const fin     = document.getElementById('lf-fin').value   || null;
+  const debut   = lireDate('lf-debut');
+  const fin     = lireDate('lf-fin');
   const notes   = document.getElementById('lf-notes').value.trim() || null;
 
   const lien = _sensLien(typeRaw, personId, otherId);
@@ -715,8 +717,8 @@ function showLienEditForm(personId, lienId, type, dateDebut, dateFin, notes, ret
         </select>
       </div>
       <div class="form-grid">
-        <div class="fg"><label>${T('lbl_date_debut')}</label><input type="date" id="le-debut" value="${encodeHTML(dateDebut)}"></div>
-        <div class="fg"><label>${T('lbl_date_fin')}</label><input type="date" id="le-fin" value="${encodeHTML(dateFin)}"></div>
+        <div class="fg"><label>${T('lbl_date_debut')}</label>${champDate('le-debut',dateDebut)}</div>
+        <div class="fg"><label>${T('lbl_date_fin')}</label>${champDate('le-fin',dateFin)}</div>
       </div>
       <div class="fg"><label>${T('lbl_notes')}</label><input id="le-notes" value="${encodeHTML(notes)}" placeholder="${T('ph_notes_lien')}"></div>
       <div class="form-actions">
@@ -729,10 +731,11 @@ function showLienEditForm(personId, lienId, type, dateDebut, dateFin, notes, ret
 }
 
 async function saveLienEdit(personId, lienId, returnId = personId) {
+  if (!datesOk('le-debut', 'le-fin')) return;
   const body = {
     type:       document.getElementById('le-type').value,
-    date_debut: document.getElementById('le-debut').value || null,
-    date_fin:   document.getElementById('le-fin').value   || null,
+    date_debut: lireDate('le-debut'),
+    date_fin:   lireDate('le-fin'),
     notes:      document.getElementById('le-notes').value.trim() || null,
   };
   try {

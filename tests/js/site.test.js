@@ -119,6 +119,65 @@ describe('appels au serveur', () => {
   });
 });
 
+describe('champ de date', () => {
+  // Champ de saisie : on y ajoute les caractères un par un, comme au clavier
+  const champ = (valeur = '') => ({
+    value: valeur, defaultValue: valeur, dataset: {}, focus() { this.actif = true; },
+    get selectionStart() { return this.value.length; },
+    classList: { remove() {}, toggle() {} },
+  });
+  const taper = (page, el, texte) => { for (const c of texte) { el.value += c; page.saisieDate(el); } return el.value; };
+
+  it('lit jour/mois/année, quelle que soit la langue du site', () => {
+    const s = site();
+    for (const langue of ['fr', 'pt', 'en', 'fa']) {
+      s.faire(`currentLang = '${langue}'`);
+      for (const t of ['26/12/1936', '26.12.1936', '26-12-1936', '26121936', ' 26/12/1936 ', '۲۶/۱۲/۱۹۳۶', '٢٦١٢١٩٣٦']) expect(s.page.dateISO(t), t).toBe('1936-12-26');
+    }
+    expect(s.page.dateISO('3/2/1930')).toBe('1930-02-03');
+    expect(s.page.dateISO('29/02/2000')).toBe('2000-02-29');
+    expect(s.page.dateISO('')).toBe('');
+  });
+  it('refuse le format américain, les dates impossibles ou incomplètes', () => {
+    const { page } = site();
+    for (const t of ['12/26/1936', '31/04/1950', '29/02/1900', '00/01/1950', '26/12/36', '26/12', '1936', '26/12/0036', 'abc']) expect(page.dateISO(t), t).toBeNull();
+  });
+  it('ajoute les barres pendant la frappe', () => {
+    const { page } = site();
+    for (const t of ['26121936', '26/12/1936', '26.12.1936']) expect(taper(page, champ(), t), t).toBe('26/12/1936');
+    expect(taper(page, champ(), '3/12/1936')).toBe('3/12/1936');
+  });
+  it('n\'ajoute pas de barre quand on efface', () => {
+    const { page } = site();
+    const el = champ('26/12/1936');
+    for (let i = 9; i >= 0; i--) {
+      el.value = el.value.slice(0, i);
+      page.saisieDate(el);
+      expect(el.value).toBe('26/12/1936'.slice(0, i));
+    }
+  });
+  it('garde la date enregistrée à l\'ouverture du formulaire', () => {
+    const { page } = site();
+    expect(page.champDate('x', '1936-12-26')).toContain('value="26/12/1936"');
+    for (const vide of [undefined, null, '', '0000-00-00']) expect(page.champDate('x', vide)).toContain('value=""');
+  });
+  it('bloque l\'enregistrement d\'une date mal écrite au lieu de l\'effacer', () => {
+    const s = site(), messages = [];
+    const els = { a: champ('26121936'), b: champ('12/26/1936') };
+    s.page.toast = m => messages.push(m);
+    s.page.document.getElementById = id => els[id];
+    expect(s.page.datesOk('a', 'b')).toBe(false);
+    expect(messages).toEqual([s.page.T('err_date')]);
+    expect(els.b.actif).toBe(true);
+    els.b.value = '';
+    expect(s.page.datesOk('a', 'b')).toBe(true);
+    expect([els.a.value, s.page.lireDate('a'), s.page.lireDate('b')]).toEqual(['26/12/1936', '1936-12-26', null]);
+  });
+  it('aucun formulaire ne laisse le navigateur choisir l\'ordre jour/mois', () => {
+    for (const f of ['list.js', 'events.js', 'autos.js', 'tresors.js', 'recettes.js', 'admin.js', 'timeline.js', 'carte.js']) expect(lire(f), f).not.toMatch(/type=["']date/);
+  });
+});
+
 describe('traduction', () => {
   it('garde les paragraphes et les caractères spéciaux', async () => {
     const s = site('translate.js');

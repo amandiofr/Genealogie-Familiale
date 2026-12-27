@@ -672,6 +672,65 @@ function fmtDate(d) {
 	const p = d.split("-");
 	return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : d;
 }
+// ── Champ de date ─────────────────────────────────────────────
+// Saisie en JJ/MM/AAAA dans toutes les langues, comme à l'affichage. Un <input type="date"> suit la langue
+// du navigateur et non celle du site : en anglais américain, il demandait 12/26/1936. Il ne sert plus qu'au
+// calendrier, ouvert par le bouton (absent des navigateurs qui ne savent pas l'ouvrir).
+function champDate(id, iso) {
+	const texte = fmtDate(iso) || "";
+	const calendrier = "showPicker" in document.createElement("input") ? `<button type="button" onclick="choisirDate(this)" title="${T("lbl_calendrier")}" aria-label="${T("lbl_calendrier")}">📅</button><input type="date" tabindex="-1" aria-hidden="true">` : "";
+	return `<div class="champ-date"><input id="${id}" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="10" placeholder="${T("ph_date")}" value="${encodeHTML(dateISO(texte) ? texte : "")}" oninput="saisieDate(this)" onchange="verifDate(this)">${calendrier}</div>`;
+}
+// Texte saisi → AAAA-MM-JJ ; '' si vide, null si ce n'est pas une date (26/12/1936, 26.12.1936, 26121936…)
+function dateISO(texte) {
+	const t = String(texte).trim().replace(/[۰-۹٠-٩]/g, (c) => c.charCodeAt(0) & 15);
+	// chiffres persans et arabes
+	if (!t) return "";
+	const m = t.match(/^(\d{1,2})[/. -](\d{1,2})[/. -](\d{4})$/) || t.match(/^(\d{2})(\d{2})(\d{4})$/);
+	if (!m) return null;
+	const d = new Date(Date.UTC(m[3], m[2] - 1, m[1]));
+	if (d.getUTCFullYear() !== +m[3] || d.getUTCMonth() !== m[2] - 1 || d.getUTCDate() !== +m[1]) return null;
+	return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+}
+// Ajoute les barres pendant la frappe, sauf quand on efface ou qu'on corrige au milieu
+function saisieDate(el) {
+	var _el$dataset$avant;
+	const avant = (_el$dataset$avant = el.dataset.avant) !== null && _el$dataset$avant !== void 0 ? _el$dataset$avant : el.defaultValue;
+	let v = el.value;
+	if (v.length > avant.length && el.selectionStart === v.length) {
+		v = v.replace(/\/[/. -]$/, "/");
+		// barre tapée juste après celle ajoutée
+		if (/^(\d{2}|\d{1,2}\/\d{2})$/.test(v)) v += "/";
+		if (v !== el.value) el.value = v;
+	}
+	el.dataset.avant = v;
+	el.classList.remove("invalide");
+}
+function verifDate(el) {
+	const iso = dateISO(el.value);
+	el.classList.toggle("invalide", iso === null);
+	if (iso === null) toast(T("err_date"), "error", 5e3);
+	else el.dataset.avant = el.value = fmtDate(iso) || "";
+	return iso !== null;
+}
+// Avant d'enregistrer : faux, avec un message, si une des dates est mal écrite (sinon elle serait effacée)
+function datesOk(...ids) {
+	const faux = ids.map((id) => document.getElementById(id)).find((el) => !verifDate(el));
+	if (faux) faux.focus();
+	return !faux;
+}
+function lireDate(id) {
+	return dateISO(document.getElementById(id).value) || null;
+}
+function choisirDate(btn) {
+	const champ = btn.previousElementSibling, cal = btn.nextElementSibling;
+	cal.value = dateISO(champ.value) || "";
+	cal.onchange = () => {
+		champ.value = fmtDate(cal.value) || "";
+		verifDate(champ);
+	};
+	cal.showPicker();
+}
 function genLabel(g) {
 	return GEN_LABELS()[g] || T("form_generation") + " " + g;
 }

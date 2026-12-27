@@ -115,8 +115,8 @@ async function showEventForm(id) {
 		"reunion",
 		"autre"
 	].map((t) => `<option value="${t}"${((e === null || e === void 0 ? void 0 : e.type) || "autre") === t ? " selected" : ""}>${EVT_ICONS[t]} ${T("evt_" + t)}</option>`).join("")}</select></div>`}
-        <div class="fg"><label>${T("form_date_debut")}</label><input type="date" id="fe-date-debut" value="${encodeHTML((e === null || e === void 0 ? void 0 : e.date_debut) || "")}"></div>
-        <div class="fg"><label>${T("form_date_fin")}</label><input type="date" id="fe-date-fin" value="${encodeHTML((e === null || e === void 0 ? void 0 : e.date_fin) || "")}"></div>
+        <div class="fg"><label>${T("form_date_debut")}</label>${champDate("fe-date-debut", e === null || e === void 0 ? void 0 : e.date_debut)}</div>
+        <div class="fg"><label>${T("form_date_fin")}</label>${champDate("fe-date-fin", e === null || e === void 0 ? void 0 : e.date_fin)}</div>
         <div class="fg full"><label>${T("form_lieu")}</label><input id="fe-lieu" value="${encodeHTML((e === null || e === void 0 ? void 0 : e.lieu) || "")}" placeholder="${T("ph_lieu")}" oninput="checkDemenagementLieu()"><div id="fe-lieu-warn" style="display:none;font-size:.72rem;color:#b45309;margin-top:3px;">⚠️ <span></span></div></div>
         <div class="fg full"><label>${T("sec_description")}</label><textarea id="fe-desc" placeholder="${T("ph_desc_event")}">${encodeHTML((e === null || e === void 0 ? void 0 : e.description) || "")}</textarea></div>
         <div class="fg full"><label>${T("form_participants")}</label><select id="fe-personnes" multiple size="6" style="height:130px;">${peopleOptions}</select></div>
@@ -144,13 +144,14 @@ function checkDemenagementLieu() {
 	if (show) warn.querySelector("span").textContent = T("warn_demenagement_lieu");
 }
 async function saveEvent(id) {
+	if (!datesOk("fe-date-debut", "fe-date-fin")) return;
 	const sel = document.getElementById("fe-personnes");
 	const personnes = Array.from(sel.selectedOptions).map((o) => ({ id: o.value }));
 	const body = {
 		titre: document.getElementById("fe-titre").value.trim(),
 		type: document.getElementById("fe-type").value,
-		date_debut: document.getElementById("fe-date-debut").value || null,
-		date_fin: document.getElementById("fe-date-fin").value || null,
+		date_debut: lireDate("fe-date-debut"),
+		date_fin: lireDate("fe-date-fin"),
 		lieu: document.getElementById("fe-lieu").value.trim() || null,
 		description: document.getElementById("fe-desc").value.trim() || null,
 		personnes

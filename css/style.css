@@ -188,6 +188,11 @@ nav button.active{background:var(--ink);color:var(--bg);}
 .fg input,.fg select,.fg textarea{background:var(--bg2);border:1px solid var(--border);border-radius:7px;padding:8px 10px;font-family:'DM Sans',sans-serif;font-size:.85rem;color:var(--ink);outline:none;transition:border-color .15s;width:100%;}
 .fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--accent2);}
 .fg textarea{min-height:90px;resize:vertical;}
+.champ-date{position:relative;}
+.champ-date input{padding-right:38px;}
+.champ-date input.invalide{border-color:#c44;}
+.champ-date button{position:absolute;top:0;right:0;bottom:0;width:38px;padding:0;border:none;background:none;font-size:.95rem;cursor:pointer;}
+.champ-date input[type="date"]{position:absolute;bottom:0;left:0;height:100%;opacity:0;pointer-events:none;} /* caché : le calendrier s'ouvre à sa place */
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .full{grid-column:1/-1;}
 .form-actions{display:flex;gap:8px;margin-top:.9rem;}
