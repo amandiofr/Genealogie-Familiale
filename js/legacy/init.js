@@ -562,6 +562,7 @@ function showView(name) {
 	if (name.startsWith("admin-") || name === "quality") (_document$getElementB8 = document.getElementById("nav-admin")) === null || _document$getElementB8 === void 0 ? void 0 : _document$getElementB8.classList.add("active");
 	const _plusViews = [
 		"list",
+		"news",
 		"anecdotes",
 		"tresors",
 		"recettes",

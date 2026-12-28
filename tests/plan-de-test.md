@@ -26,7 +26,7 @@ Pré-requis : un vieil iPad ou iPhone (par exemple iPad Air 1 en iOS 12), et un 
 
 1. Sur le vieil appareil, se connecter puis recharger la page.
 2. Changer d'arbre dans la liste en haut de la page.
-3. Ouvrir chaque vue du menu : **Événements**, **News**, puis celles de **Plus** (**Personnes** en premier).
+3. Ouvrir chaque vue du menu : **Événements**, puis celles de **Plus** (**Personnes** en premier, **News** ensuite).
 4. Ouvrir la fiche d'une personne, puis une de ses photos en plein écran.
 5. Sur le navigateur récent, afficher le code source de la page.
 

@@ -28,7 +28,6 @@ $js = $vieuxSafari ? 'js/legacy' : 'js';
     <div class="nav-buttons">
       <button class="active" data-view="tree">Arbre</button>
       <button data-view="events">Événements</button>
-      <button data-view="news">News</button>
 <?php if (!$vieuxSafari): /* Google Maps ne marche plus sur ces navigateurs */ ?>
       <button data-view="carte">Carte</button>
 <?php endif ?>
@@ -36,6 +35,7 @@ $js = $vieuxSafari ? 'js/legacy' : 'js';
         <button id="nav-plus"><span id="nav-plus-text">Plus</span> <span style="font-size:.65em;opacity:.7;">▾</span></button>
         <div class="admin-dropdown" id="plus-dropdown">
           <button data-view="list">Personnes</button>
+          <button data-view="news">News</button>
           <button data-view="anecdotes">Anecdotes</button>
           <button data-view="tresors">Trésors</button>
           <button data-view="recettes">Recettes</button>
