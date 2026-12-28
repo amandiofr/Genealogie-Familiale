@@ -242,3 +242,31 @@ describe('carte : nombre de générations', () => {
   });
   it('« Toutes » n’écarte personne', () => expect(carte('0')).toEqual({ ids: '1,2,3,4', debut: 1900 }));
 });
+
+describe('carte : photos au même endroit', () => {
+  const placer = (cibles, zoom) => site('carte.js').faire(`JSON.stringify(_placerPhotos(${JSON.stringify(cibles)}, ${zoom}))`);
+  const decalages = (cibles, zoom) => Object.fromEntries(Object.entries(JSON.parse(placer(cibles, zoom))).map(([id, p]) => [id, p.shift]));
+  // Deux lieux de Lisbonne à 97 m l'un de l'autre
+  const lisbonne = { 1: { lat: 38.7222524, lng: -9.1393366, arrival: 1965 }, 2: { lat: 38.7213884, lng: -9.1395078, arrival: 1976 } };
+  it('décale les personnes du même lieu, dans l’ordre d’arrivée', () => {
+    const ici = arrival => ({ lat: 41.5, lng: -8.4, arrival });
+    expect(decalages({ 1: ici(1930), 2: ici(1900), 3: ici(1930) }, 5)).toEqual({ 1: 15, 2: 0, 3: 30 });
+  });
+  it('décale aussi deux lieux voisins, tant que le zoom les confond', () => {
+    expect(decalages(lisbonne, 5)).toEqual({ 1: 0, 2: 15 });
+    expect(decalages(lisbonne, 10)).toEqual({ 1: 0, 2: 15 });
+    expect(decalages(lisbonne, 17)).toEqual({ 1: 0, 2: 0 });
+  });
+  it('met chaque photo au-dessus de sa voisine de gauche', () => {
+    const p = JSON.parse(placer({ ...lisbonne, 3: { ...lisbonne[1], arrival: 1950 } }, 5));
+    expect([p[3], p[1], p[2]]).toEqual([{ shift: 0, rang: 1 }, { shift: 15, rang: 2 }, { shift: 30, rang: 3 }]);
+  });
+  it('ne laisse aucune photo sur une autre, même avec beaucoup de lieux voisins', () => {
+    const cibles = {};
+    for (let i = 1; i <= 60; i++) cibles[i] = { lat: 40 + (i % 7) * 0.003, lng: -8 + (i % 5) * 0.002, arrival: 1900 + i % 9 };
+    for (const zoom of [3, 5, 8]) {
+      const x = Object.entries(JSON.parse(placer(cibles, zoom))).map(([id, p]) => (cibles[id].lng + 180) / 360 * 256 * 2 ** zoom + p.shift).sort((a, b) => a - b);
+      x.slice(1).forEach((v, i) => expect(v - x[i], `zoom ${zoom}`).toBeGreaterThan(11));
+    }
+  });
+});

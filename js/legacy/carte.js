@@ -4,7 +4,6 @@
 // ══════════════════════════════════════════════════════════════
 let _carteMap = null;
 let _carteLieuxNorm = {};
-let _carteZIndex = 1;
 let _carteMarkers = {};
 // personId → { marker, pin, lat, lng }
 let _carteInfoWindow = null;
@@ -56,6 +55,8 @@ async function loadCarte() {
 			mapId: "DEMO_MAP_ID"
 		});
 		_carteInfoWindow = new google.maps.InfoWindow();
+		// Deux lieux voisins se chevauchent ou se séparent selon le zoom : replacer les photos
+		_carteMap.addListener("zoom_changed", () => _renderCarteYear(_carteYear));
 	}
 	// Charger données
 	const [persons, events, lieux] = await Promise.all([
@@ -123,7 +124,6 @@ async function loadCarte() {
 	const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
 	_masquerMarqueurs();
 	_carteMarkers = {};
-	_carteZIndex = 1;
 	_carteToutes.forEach((p) => {
 		const wrapper = document.createElement("div");
 		wrapper.style.cssText = "width:0;height:0;position:relative;";
@@ -292,6 +292,33 @@ function _locForPersonAtYear(p, year) {
 		arrival
 	};
 }
+// Place les photos qui se cacheraient à l'écran, même si leurs lieux sont différents : chacune prend
+// la première place libre vers la droite. Le rang va de gauche à droite : chaque photo dépasse de la suivante.
+function _placerPhotos(targets, zoom) {
+	const PAS = 15, LIBRE = 12;
+	// PAS = demi-photo ; LIBRE un peu moins, car deux lieux voisins ne tombent pas juste sur le pas
+	const monde = 256 * 2 ** zoom;
+	// largeur du monde en pixels
+	const places = [];
+	Object.entries(targets).map(([pid, t]) => {
+		const s = Math.sin(t.lat * Math.PI / 180);
+		return {
+			pid: Number(pid),
+			arrival: t.arrival,
+			shift: 0,
+			x: (t.lng + 180) / 360 * monde,
+			y: (.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * monde
+		};
+	}).sort((a, b) => a.arrival - b.arrival || a.pid - b.pid).forEach((p) => {
+		while (places.some((q) => Math.hypot(q.x + q.shift - p.x - p.shift, q.y - p.y) < LIBRE)) p.shift += PAS;
+		places.push(p);
+	});
+	places.sort((a, b) => a.x + a.shift - b.x - b.shift);
+	return Object.fromEntries(places.map((p, i) => [p.pid, {
+		shift: p.shift,
+		rang: i + 1
+	}]));
+}
 function _renderCarteYear(year) {
 	if (!_carteMap) return;
 	// Calculer la position cible de chaque personne
@@ -308,25 +335,8 @@ function _renderCarteYear(year) {
 			arrival: loc.arrival
 		};
 	});
-	// Décalage horizontal pour les marqueurs colocalisés (50% du diamètre = 15px)
-	const posGroups = {};
-	Object.entries(targets).forEach(([pid, t]) => {
-		const key = `${t.lat.toFixed(6)},${t.lng.toFixed(6)}`;
-		if (!posGroups[key]) posGroups[key] = [];
-		posGroups[key].push({
-			pid: Number(pid),
-			arrival: t.arrival
-		});
-	});
-	const offsetByPid = {};
-	Object.values(posGroups).forEach((entries) => {
-		entries.sort((a, b) => a.arrival - b.arrival || a.pid - b.pid);
-		entries.forEach(({ pid }, idx) => {
-			offsetByPid[pid] = idx;
-		});
-	});
+	const placement = _placerPhotos(targets, _carteMap.getZoom());
 	_cartePersons.forEach((p) => {
-		var _offsetByPid$p$id;
 		const m = _carteMarkers[p.id];
 		if (!m) return;
 		const t = targets[p.id];
@@ -341,7 +351,8 @@ function _renderCarteYear(year) {
 		const toLat = t.lat;
 		const toLng = t.lng;
 		m._currentLieu = t.geo.nom_normalise || t.lieu;
-		const shift = ((_offsetByPid$p$id = offsetByPid[p.id]) !== null && _offsetByPid$p$id !== void 0 ? _offsetByPid$p$id : 0) * 15;
+		const { shift, rang } = placement[p.id];
+		m._rang = rang;
 		if (m.lat === null) {
 			// Première apparition : décalage immédiat
 			m._shift = shift;
@@ -350,7 +361,7 @@ function _renderCarteYear(year) {
 				lat: toLat,
 				lng: toLng
 			};
-			m.marker.zIndex = ++_carteZIndex;
+			m.marker.zIndex = rang;
 			m.marker.map = _carteMap;
 			m.lat = toLat;
 			m.lng = toLng;
@@ -362,17 +373,20 @@ function _renderCarteYear(year) {
 			const fromLat = m.lat, fromLng = m.lng;
 			m.lat = toLat;
 			m.lng = toLng;
-			m.marker.zIndex = ++_carteZIndex;
+			m.marker.zIndex = 1e3 + rang;
+			// au-dessus des autres pendant le trajet
 			m.marker.map = _carteMap;
-			_animateMarker(p.id, fromLat, fromLng, toLat, toLng, fromShift, shift, 600);
+			_animateMarker(p.id, fromLat, fromLng, toLat, toLng, fromShift, 600);
 		} else {
-			// Même position : mettre à jour le décalage immédiatement
+			// Même position : mettre à jour le décalage immédiatement (en trajet, l'animation s'en charge)
 			m._shift = shift;
+			if (_carteAnimFrames[p.id]) return;
+			m.marker.zIndex = rang;
 			m.av.style.transform = shift ? `translate(calc(-50% + ${shift}px),-50%)` : "translate(-50%,-50%)";
 		}
 	});
 }
-function _animateMarker(pid, fromLat, fromLng, toLat, toLng, fromShift, toShift, duration) {
+function _animateMarker(pid, fromLat, fromLng, toLat, toLng, fromShift, duration) {
 	if (_carteAnimFrames[pid]) cancelAnimationFrame(_carteAnimFrames[pid]);
 	const start = performance.now();
 	const m = _carteMarkers[pid];
@@ -382,7 +396,7 @@ function _animateMarker(pid, fromLat, fromLng, toLat, toLng, fromShift, toShift,
 		const ease = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 		const lat = fromLat + (toLat - fromLat) * ease;
 		const lng = fromLng + (toLng - fromLng) * ease;
-		const shift = fromShift + (toShift - fromShift) * ease;
+		const shift = fromShift + (m._shift - fromShift) * ease;
 		m.marker.position = {
 			lat,
 			lng
@@ -392,6 +406,7 @@ function _animateMarker(pid, fromLat, fromLng, toLat, toLng, fromShift, toShift,
 			_carteAnimFrames[pid] = requestAnimationFrame(step);
 		} else {
 			delete _carteAnimFrames[pid];
+			m.marker.zIndex = m._rang;
 		}
 	}
 	_carteAnimFrames[pid] = requestAnimationFrame(step);
