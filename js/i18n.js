@@ -219,7 +219,7 @@ const LANGS = {
     lbl_arbres:'Arbres', lbl_acces_arbres:'Arbres affichés', empty_arbres:'Aucun arbre disponible', toast_arbres_saved:'Arbres affichés mis à jour',
     lbl_translate:'Traduis',
     nav_carte:'Carte',
-    carte_no_key:'Clé Google Maps non configurée', carte_persons_label:'personnes localisées',
+    carte_no_key:'Clé Google Maps non configurée',
     carte_gens:'Générations', carte_gens_toutes:'Toutes',
     admin_nav_lieux:'Géocodage', admin_lieux:'Géocodage des lieux',
     admin_nav_dev:'Maintenance', admin_dev:'Maintenance',
@@ -465,7 +465,7 @@ const LANGS = {
     lbl_arbres:'Árvores', lbl_acces_arbres:'Árvores apresentadas', empty_arbres:'Nenhuma árvore disponível', toast_arbres_saved:'Árvores apresentadas atualizadas',
     lbl_translate:'Traduz',
     nav_carte:'Mapa',
-    carte_no_key:'Chave Google Maps não configurada', carte_persons_label:'pessoas localizadas',
+    carte_no_key:'Chave Google Maps não configurada',
     carte_gens:'Gerações', carte_gens_toutes:'Todas',
     admin_nav_lieux:'Geocodificação', admin_lieux:'Geocodificação de locais',
     admin_nav_dev:'Manutenção', admin_dev:'Manutenção',
@@ -694,7 +694,7 @@ const LANGS = {
     lbl_arbres:'Trees', lbl_acces_arbres:'Displayed trees', empty_arbres:'No trees available', toast_arbres_saved:'Displayed trees updated',
     lbl_translate:'Translate',
     nav_carte:'Map',
-    carte_no_key:'Google Maps key not configured', carte_persons_label:'persons located',
+    carte_no_key:'Google Maps key not configured',
     carte_gens:'Generations', carte_gens_toutes:'All',
     admin_nav_lieux:'Geocoding', admin_lieux:'Place geocoding',
     admin_nav_dev:'Maintenance', admin_dev:'Maintenance',
@@ -930,7 +930,7 @@ const LANGS = {
     lbl_arbres:'Bäume', lbl_acces_arbres:'Angezeigte Bäume', empty_arbres:'Keine Bäume verfügbar', toast_arbres_saved:'Angezeigte Bäume aktualisiert',
     lbl_translate:'Übersetze',
     nav_carte:'Karte',
-    carte_no_key:'Google Maps Schlüssel nicht konfiguriert', carte_persons_label:'Personen lokalisiert',
+    carte_no_key:'Google Maps Schlüssel nicht konfiguriert',
     carte_gens:'Generationen', carte_gens_toutes:'Alle',
     admin_nav_lieux:'Geocodierung', admin_lieux:'Orte geocodieren',
     admin_nav_dev:'Wartung', admin_dev:'Wartung',
@@ -1166,7 +1166,7 @@ const LANGS = {
     lbl_arbres:'درخت‌ها', lbl_acces_arbres:'درخت‌های نمایش‌داده‌شده', empty_arbres:'هیچ درختی موجود نیست', toast_arbres_saved:'درخت‌های نمایش‌داده‌شده به‌روز شد',
     lbl_translate:'ترجمه',
     nav_carte:'نقشه',
-    carte_no_key:'کلید Google Maps تنظیم نشده', carte_persons_label:'نفر مکان‌یابی شده',
+    carte_no_key:'کلید Google Maps تنظیم نشده',
     carte_gens:'نسل‌ها', carte_gens_toutes:'همه',
     admin_nav_lieux:'جغرافیاکدگذاری', admin_lieux:'جغرافیا‌کدگذاری مکان‌ها',
     admin_nav_dev:'نگهداری', admin_dev:'نگهداری',
@@ -1402,7 +1402,7 @@ const LANGS = {
     lbl_arbres:'Pyebwa yo', lbl_acces_arbres:'Pyebwa ki parèt', empty_arbres:'Pa gen pyebwa', toast_arbres_saved:'Pyebwa ki parèt yo mete ajou',
     lbl_translate:'Tradui',
     nav_carte:'Kat',
-    carte_no_key:'Kle Google Maps pa konfigire', carte_persons_label:'moun jwenn nan kat',
+    carte_no_key:'Kle Google Maps pa konfigire',
     carte_gens:'Jenerasyon', carte_gens_toutes:'Tout',
     admin_nav_lieux:'Jewokodaj', admin_lieux:'Jewokodaj kote yo',
     admin_nav_dev:'Antretyen', admin_dev:'Antretyen',
@@ -1645,7 +1645,7 @@ const LANGS = {
     lbl_arbres:'Árboles', lbl_acces_arbres:'Árboles mostrados', empty_arbres:'Ningún árbol disponible', toast_arbres_saved:'Árboles mostrados actualizados',
     lbl_translate:'Traduce',
     nav_carte:'Mapa',
-    carte_no_key:'Clave Google Maps no configurada', carte_persons_label:'personas localizadas',
+    carte_no_key:'Clave Google Maps no configurada',
     carte_gens:'Generaciones', carte_gens_toutes:'Todas',
     admin_nav_lieux:'Geocodificación', admin_lieux:'Geocodificación de lugares',
     admin_nav_dev:'Mantenimiento', admin_dev:'Mantenimiento',
@@ -1882,7 +1882,7 @@ const LANGS = {
     lbl_arbres:'Alberi', lbl_acces_arbres:'Alberi visualizzati', empty_arbres:'Nessun albero disponibile', toast_arbres_saved:'Alberi visualizzati aggiornati',
     lbl_translate:'Traduci',
     nav_carte:'Mappa',
-    carte_no_key:'Chiave Google Maps non configurata', carte_persons_label:'persone localizzate',
+    carte_no_key:'Chiave Google Maps non configurata',
     carte_gens:'Generazioni', carte_gens_toutes:'Tutte',
     admin_nav_lieux:'Geocodifica', admin_lieux:'Geocodifica dei luoghi',
     admin_nav_dev:'Manutenzione', admin_dev:'Manutenzione',
@@ -2119,7 +2119,7 @@ const LANGS = {
     lbl_arbres:'Δέντρα', lbl_acces_arbres:'Εμφανιζόμενα δέντρα', empty_arbres:'Δεν υπάρχει διαθέσιμο δέντρο', toast_arbres_saved:'Τα εμφανιζόμενα δέντρα ενημερώθηκαν',
     lbl_translate:'Μετάφρασε',
     nav_carte:'Χάρτης',
-    carte_no_key:'Κλειδί Google Maps μη διαμορφωμένο', carte_persons_label:'πρόσωπα εντοπισμένα',
+    carte_no_key:'Κλειδί Google Maps μη διαμορφωμένο',
     carte_gens:'Γενιές', carte_gens_toutes:'Όλες',
     admin_nav_lieux:'Γεωκωδικοποίηση', admin_lieux:'Γεωκωδικοποίηση τόπων',
     admin_nav_dev:'Συντήρηση', admin_dev:'Συντήρηση',
@@ -2368,11 +2368,6 @@ function applyLang() {
   for (const [id, cle] of [['carte-gens-lbl', 'carte_gens'], ['carte-gens-toutes', 'carte_gens_toutes']]) {
     const el = document.getElementById(id);
     if (el) el.textContent = T(cle);
-  }
-  const carteCount = document.getElementById('carte-count');
-  if (carteCount && carteCount.textContent) {
-    const n = carteCount.textContent.split(' ')[0];
-    if (n) carteCount.textContent = `${n} ${T('carte_persons_label')}`;
   }
   // Export page
   const exportIds = {

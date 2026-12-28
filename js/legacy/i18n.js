@@ -378,7 +378,6 @@ const LANGS = {
 		lbl_translate: "Traduis",
 		nav_carte: "Carte",
 		carte_no_key: "Clé Google Maps non configurée",
-		carte_persons_label: "personnes localisées",
 		carte_gens: "Générations",
 		carte_gens_toutes: "Toutes",
 		admin_nav_lieux: "Géocodage",
@@ -845,7 +844,6 @@ const LANGS = {
 		lbl_translate: "Traduz",
 		nav_carte: "Mapa",
 		carte_no_key: "Chave Google Maps não configurada",
-		carte_persons_label: "pessoas localizadas",
 		carte_gens: "Gerações",
 		carte_gens_toutes: "Todas",
 		admin_nav_lieux: "Geocodificação",
@@ -1295,7 +1293,6 @@ const LANGS = {
 		lbl_translate: "Translate",
 		nav_carte: "Map",
 		carte_no_key: "Google Maps key not configured",
-		carte_persons_label: "persons located",
 		carte_gens: "Generations",
 		carte_gens_toutes: "All",
 		admin_nav_lieux: "Geocoding",
@@ -1753,7 +1750,6 @@ const LANGS = {
 		lbl_translate: "Übersetze",
 		nav_carte: "Karte",
 		carte_no_key: "Google Maps Schlüssel nicht konfiguriert",
-		carte_persons_label: "Personen lokalisiert",
 		carte_gens: "Generationen",
 		carte_gens_toutes: "Alle",
 		admin_nav_lieux: "Geocodierung",
@@ -2211,7 +2207,6 @@ const LANGS = {
 		lbl_translate: "ترجمه",
 		nav_carte: "نقشه",
 		carte_no_key: "کلید Google Maps تنظیم نشده",
-		carte_persons_label: "نفر مکان‌یابی شده",
 		carte_gens: "نسل‌ها",
 		carte_gens_toutes: "همه",
 		admin_nav_lieux: "جغرافیاکدگذاری",
@@ -2669,7 +2664,6 @@ const LANGS = {
 		lbl_translate: "Tradui",
 		nav_carte: "Kat",
 		carte_no_key: "Kle Google Maps pa konfigire",
-		carte_persons_label: "moun jwenn nan kat",
 		carte_gens: "Jenerasyon",
 		carte_gens_toutes: "Tout",
 		admin_nav_lieux: "Jewokodaj",
@@ -3135,7 +3129,6 @@ const LANGS = {
 		lbl_translate: "Traduce",
 		nav_carte: "Mapa",
 		carte_no_key: "Clave Google Maps no configurada",
-		carte_persons_label: "personas localizadas",
 		carte_gens: "Generaciones",
 		carte_gens_toutes: "Todas",
 		admin_nav_lieux: "Geocodificación",
@@ -3593,7 +3586,6 @@ const LANGS = {
 		lbl_translate: "Traduci",
 		nav_carte: "Mappa",
 		carte_no_key: "Chiave Google Maps non configurata",
-		carte_persons_label: "persone localizzate",
 		carte_gens: "Generazioni",
 		carte_gens_toutes: "Tutte",
 		admin_nav_lieux: "Geocodifica",
@@ -4051,7 +4043,6 @@ const LANGS = {
 		lbl_translate: "Μετάφρασε",
 		nav_carte: "Χάρτης",
 		carte_no_key: "Κλειδί Google Maps μη διαμορφωμένο",
-		carte_persons_label: "πρόσωπα εντοπισμένα",
 		carte_gens: "Γενιές",
 		carte_gens_toutes: "Όλες",
 		admin_nav_lieux: "Γεωκωδικοποίηση",
@@ -4423,11 +4414,6 @@ function applyLang() {
 	for (const [id, cle] of [["carte-gens-lbl", "carte_gens"], ["carte-gens-toutes", "carte_gens_toutes"]]) {
 		const el = document.getElementById(id);
 		if (el) el.textContent = T(cle);
-	}
-	const carteCount = document.getElementById("carte-count");
-	if (carteCount && carteCount.textContent) {
-		const n = carteCount.textContent.split(" ")[0];
-		if (n) carteCount.textContent = `${n} ${T("carte_persons_label")}`;
 	}
 	// Export page
 	const exportIds = {

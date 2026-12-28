@@ -209,11 +209,12 @@ $js = $vieuxSafari ? 'js/legacy' : 'js';
       </select>
     </label>
     <button id="carte-play-btn" onclick="toggleCartePlay()" style="background:var(--accent);color:#fff;border:none;border-radius:6px;padding:4px 12px;cursor:pointer;font-size:1rem;">▶</button>
-    <input type="range" id="carte-slider" min="1800" max="<?= date('Y') ?>" value="1900"
-           oninput="onCarteSlider(this.value)"
-           style="flex:1;min-width:120px;accent-color:var(--accent);">
-    <span id="carte-year-label" style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:500;min-width:4ch;text-align:right;">1900</span>
-    <span id="carte-count" style="font-size:.78rem;color:var(--ink3);white-space:nowrap;"></span>
+    <div style="flex:1;min-width:200px;display:flex;align-items:center;gap:.8rem;">
+      <input type="range" id="carte-slider" min="1800" max="<?= date('Y') ?>" value="1900"
+             oninput="onCarteSlider(this.value)"
+             style="flex:1;min-width:0;accent-color:var(--accent);">
+      <span id="carte-year-label" style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:500;min-width:4ch;text-align:right;">1900</span>
+    </div>
   </div>
   <div id="carte-map" style="width:100%;height:calc(100vh - var(--header-h,56px) - 54px);"></div>
 </div>

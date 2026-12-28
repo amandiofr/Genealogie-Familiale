@@ -279,7 +279,6 @@ function _renderCarteYear(year) {
     entries.forEach(({ pid }, idx) => { offsetByPid[pid] = idx; });
   });
 
-  let visible = 0;
   _cartePersons.forEach(p => {
     const m = _carteMarkers[p.id];
     if (!m) return;
@@ -296,7 +295,6 @@ function _renderCarteYear(year) {
     const toLat = t.lat;
     const toLng = t.lng;
     m._currentLieu = t.geo.nom_normalise || t.lieu;
-    visible++;
 
     const shift = (offsetByPid[p.id] ?? 0) * 15;
     if (m.lat === null) {
@@ -322,9 +320,6 @@ function _renderCarteYear(year) {
       m.av.style.transform = shift ? `translate(calc(-50% + ${shift}px),-50%)` : 'translate(-50%,-50%)';
     }
   });
-
-  const lbl = document.getElementById('carte-count');
-  if (lbl) lbl.textContent = `${visible} ${T('carte_persons_label')}`;
 }
 
 function _animateMarker(pid, fromLat, fromLng, toLat, toLng, fromShift, toShift, duration) {

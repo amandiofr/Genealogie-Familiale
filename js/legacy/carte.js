@@ -325,7 +325,6 @@ function _renderCarteYear(year) {
 			offsetByPid[pid] = idx;
 		});
 	});
-	let visible = 0;
 	_cartePersons.forEach((p) => {
 		var _offsetByPid$p$id;
 		const m = _carteMarkers[p.id];
@@ -342,7 +341,6 @@ function _renderCarteYear(year) {
 		const toLat = t.lat;
 		const toLng = t.lng;
 		m._currentLieu = t.geo.nom_normalise || t.lieu;
-		visible++;
 		const shift = ((_offsetByPid$p$id = offsetByPid[p.id]) !== null && _offsetByPid$p$id !== void 0 ? _offsetByPid$p$id : 0) * 15;
 		if (m.lat === null) {
 			// Première apparition : décalage immédiat
@@ -373,8 +371,6 @@ function _renderCarteYear(year) {
 			m.av.style.transform = shift ? `translate(calc(-50% + ${shift}px),-50%)` : "translate(-50%,-50%)";
 		}
 	});
-	const lbl = document.getElementById("carte-count");
-	if (lbl) lbl.textContent = `${visible} ${T("carte_persons_label")}`;
 }
 function _animateMarker(pid, fromLat, fromLng, toLat, toLng, fromShift, toShift, duration) {
 	if (_carteAnimFrames[pid]) cancelAnimationFrame(_carteAnimFrames[pid]);
