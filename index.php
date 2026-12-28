@@ -201,7 +201,13 @@ $js = $vieuxSafari ? 'js/legacy' : 'js';
 <!-- ── CARTE ─────────────────────────────────────────────────── -->
 <div id="view-carte" class="view" style="padding:0;">
   <div style="padding:.8rem 1rem .4rem;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;background:var(--bg);position:sticky;top:var(--header-h,56px);z-index:10;border-bottom:1px solid var(--border);">
-    <h2 id="view-carte-heading" style="font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:400;margin:0;white-space:nowrap;">Carte</h2>
+    <label style="display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--ink2);white-space:nowrap;">
+      <span id="carte-gens-lbl">Générations</span>
+      <select id="carte-gens" onchange="onCarteGens()" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-family:'DM Sans',sans-serif;font-size:.8rem;color:var(--ink);background:var(--bg);cursor:pointer;">
+        <option value="0" id="carte-gens-toutes">Toutes</option>
+        <option>1</option><option>2</option><option>3</option>
+      </select>
+    </label>
     <button id="carte-play-btn" onclick="toggleCartePlay()" style="background:var(--accent);color:#fff;border:none;border-radius:6px;padding:4px 12px;cursor:pointer;font-size:1rem;">▶</button>
     <input type="range" id="carte-slider" min="1800" max="<?= date('Y') ?>" value="1900"
            oninput="onCarteSlider(this.value)"

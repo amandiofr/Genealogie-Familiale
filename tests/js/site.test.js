@@ -217,3 +217,28 @@ describe('menus gardés dans l’écran', () => {
   });
   it('fait défiler un menu trop haut', () => expect(place(100, 125, 260, 567).maxHeight).toBe('411px'));
 });
+
+describe('carte : nombre de générations', () => {
+  // Arbre de trois générations numérotées 2, 3 et 5 (un numéro peut manquer), plus une quatrième sans lieu connu
+  const carte = nb => {
+    const s = site('carte.js');
+    s.page.document = { getElementById: id => id === 'carte-gens' ? { value: nb } : null };
+    s.faire(`_carteGens = [2, 3, 5, 6];
+      _carteToutes = [[1, 2, 1900], [2, 2, 1905], [3, 3, 1930], [4, 5, 1960]].map(([id, generation, naissAnnee]) => ({ id, generation, naissAnnee }));
+      _filtrerGenerations();`);
+    return s.faire('({ ids: _cartePersons.map(p => p.id).join(), debut: _carteYearMin })');
+  };
+  it('compte à partir de la génération la plus ancienne', () => {
+    expect(carte('1').ids).toBe('1,2');
+    expect(carte('2').ids).toBe('1,2,3');
+    expect(carte('3').ids).toBe('1,2,3,4');
+  });
+  it('laisse au dernier lieu connu une personne partie vers un lieu sans position', () => {
+    const s = site('carte.js');
+    s.faire(`_carteLieux = { Braga: { lat: 41.5, lng: -8.4 }, Lyon: { lat: 45.7, lng: 4.8 } };
+      moi = { naissAnnee: 1900, lieuNaiss: 'Braga', deplacements: [{ annee: 1931, lieu: 'Inconnu' }, { annee: 1950, lieu: 'Lyon' }] };`);
+    const lieu = annee => s.faire(`_locForPersonAtYear(moi, ${annee})?.lieu`);
+    expect([1899, 1930, 1931, 1949, 1950].map(lieu)).toEqual([undefined, 'Braga', 'Braga', 'Braga', 'Lyon']);
+  });
+  it('« Toutes » n’écarte personne', () => expect(carte('0')).toEqual({ ids: '1,2,3,4', debut: 1900 }));
+});

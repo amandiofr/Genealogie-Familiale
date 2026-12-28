@@ -7,7 +7,9 @@ let _carteLieuxNorm  = {};
 let _carteZIndex     = 1;
 let _carteMarkers    = {};  // personId → { marker, pin, lat, lng }
 let _carteInfoWindow = null;
-let _cartePersons    = [];
+let _carteToutes     = [];  // personnes localisables de l'arbre, toutes générations
+let _cartePersons    = [];  // celles des générations choisies
+let _carteGens       = [];  // générations de l'arbre, de la plus ancienne à la plus récente
 let _carteLieux      = {};
 let _carteYear       = null;
 let _carteYearMin    = 1800;
@@ -86,7 +88,7 @@ async function loadCarte() {
 
   // Construire les données de timeline par personne
   // Membres directs → depuis la naissance ; conjoints → depuis le mariage
-  _cartePersons = persons
+  _carteToutes = persons
     .filter(p => inCurrentTree(p.id) && p.lieu_naiss && p.naissance)
     .map(p => {
       const naissAnnee = parseInt(p.naissance);
@@ -98,6 +100,7 @@ async function loadCarte() {
         prenom:       p.prenom,
         nom:          p.nom,
         genre:        p.genre || 'autre',
+        generation:   Number(p.generation),
         thumb:        p.chemin_thumb || null,
         naissAnnee:   showFrom,
         decesAnnee:   p.deces ? parseInt(p.deces) : null,
@@ -107,20 +110,17 @@ async function loadCarte() {
     })
     .filter(Boolean);
 
-  // Plage d'années
-  const annees = _cartePersons.map(p => p.naissAnnee).filter(Boolean);
-  _carteYearMin = annees.length ? Math.min(...annees) : 1800;
-  _carteYearMax = new Date().getFullYear();
+  // Mêmes rangs que les lignes de l'arbre, donc sans tenir compte des lieux manquants
+  _carteGens = [...new Set(persons.filter(p => inCurrentTree(p.id)).map(p => Number(p.generation)))].sort((a, b) => a - b);
+  _filtrerGenerations();
 
   // Créer un marqueur par personne
   const { AdvancedMarkerElement } = await google.maps.importLibrary('marker');
-  Object.values(_carteMarkers).forEach(m => { m.marker.map = null; });
+  _masquerMarqueurs();
   _carteMarkers = {};
-  Object.values(_carteAnimFrames).forEach(id => cancelAnimationFrame(id));
-  _carteAnimFrames = {};
   _carteZIndex = 1;
 
-  _cartePersons.forEach(p => {
+  _carteToutes.forEach(p => {
     const wrapper = document.createElement('div');
     wrapper.style.cssText = 'width:0;height:0;position:relative;';
     const av = document.createElement('div');
@@ -146,49 +146,82 @@ async function loadCarte() {
     _carteMarkers[p.id] = { marker, wrapper, av, lat: null, lng: null, _currentLieu: '' };
   });
 
-  // Ajuster la vue pour englober toutes les positions visibles (à partir de naissAnnee)
-  const allPositions = [];
-  _cartePersons.forEach(p => {
-    const startLoc = _locForPersonAtYear(p, p.naissAnnee);
-    if (startLoc) {
-      const geo = _geoForLieu(startLoc.lieu);
-      if (geo?.lat != null) allPositions.push({ lat: parseFloat(geo.lat), lng: parseFloat(geo.lng) });
-    }
-    p.deplacements.filter(d => d.annee >= p.naissAnnee).forEach(d => {
-      const geo = _geoForLieu(d.lieu);
-      if (geo?.lat != null) allPositions.push({ lat: parseFloat(geo.lat), lng: parseFloat(geo.lng) });
-    });
-  });
-  // Slider
-  _carteYear = _carteYearMin;
-  const slider = document.getElementById('carte-slider');
-  if (slider) { slider.min = _carteYearMin; slider.max = _carteYearMax; slider.value = _carteYear; }
-  _updateCarteYearLabel();
+  _allerAnnee(_carteYearMin);
 
   // Positionner la carte AVANT d'afficher les marqueurs
-  if (allPositions.length) {
-    const bounds = new google.maps.LatLngBounds();
-    allPositions.forEach(pos => bounds.extend(pos));
-    // Garantir une étendue minimale de ~10 km x 10 km (≈ 0.045° de chaque côté)
-    const MIN_DELTA = 0.045;
-    const ne = bounds.getNorthEast(), sw = bounds.getSouthWest();
-    const cLat = (ne.lat() + sw.lat()) / 2, cLng = (ne.lng() + sw.lng()) / 2;
-    if (ne.lat() - sw.lat() < MIN_DELTA * 2) {
-      bounds.extend({ lat: cLat + MIN_DELTA, lng: cLng });
-      bounds.extend({ lat: cLat - MIN_DELTA, lng: cLng });
-    }
-    if (ne.lng() - sw.lng() < MIN_DELTA * 2) {
-      bounds.extend({ lat: cLat, lng: cLng + MIN_DELTA });
-      bounds.extend({ lat: cLat, lng: cLng - MIN_DELTA });
-    }
+  const limites = _limitesCarte();
+  if (limites) {
     await new Promise(resolve => {
       google.maps.event.addListenerOnce(_carteMap, 'idle', resolve);
-      _carteMap.fitBounds(bounds, 60);
+      _carteMap.fitBounds(limites, 60);
     });
   }
 
   container.style.visibility = 'visible';
   _renderCarteYear(_carteYear);
+}
+
+// Garde les personnes des N générations les plus anciennes de l'arbre (0 = toutes) ; la frise commence avec elles
+function _filtrerGenerations() {
+  const nb = Number(document.getElementById('carte-gens').value);
+  const gens = nb ? _carteGens.slice(0, nb) : _carteGens;
+  _cartePersons = _carteToutes.filter(p => gens.includes(p.generation));
+  const annees = _cartePersons.map(p => p.naissAnnee).filter(Boolean);
+  _carteYearMin = annees.length ? Math.min(...annees) : 1800;
+  _carteYearMax = new Date().getFullYear();
+}
+
+function onCarteGens() {
+  if (!_carteMap) return; // carte pas encore chargée : loadCarte lira le choix
+  const auDebut = _carteYear === _carteYearMin;
+  _filtrerGenerations();
+  _masquerMarqueurs();
+  _allerAnnee(auDebut ? _carteYearMin : Math.max(_carteYear, _carteYearMin));
+  const limites = _limitesCarte();
+  if (limites) _carteMap.fitBounds(limites, 60);
+  _renderCarteYear(_carteYear);
+}
+
+function _masquerMarqueurs() {
+  Object.values(_carteAnimFrames).forEach(id => cancelAnimationFrame(id));
+  _carteAnimFrames = {};
+  Object.values(_carteMarkers).forEach(m => { m.marker.map = null; m.lat = null; m.lng = null; });
+}
+
+function _allerAnnee(annee) {
+  _carteYear = annee;
+  const slider = document.getElementById('carte-slider');
+  if (slider) { slider.min = _carteYearMin; slider.max = _carteYearMax; slider.value = _carteYear; }
+  _updateCarteYearLabel();
+}
+
+// Zone qui englobe tous les lieux des personnes affichées, à partir de naissAnnee (null si aucun)
+function _limitesCarte() {
+  const allPositions = [];
+  const ajouter = lieu => {
+    const geo = _geoForLieu(lieu);
+    if (geo?.lat != null) allPositions.push({ lat: parseFloat(geo.lat), lng: parseFloat(geo.lng) });
+  };
+  _cartePersons.forEach(p => {
+    ajouter(_locForPersonAtYear(p, p.naissAnnee).lieu);
+    p.deplacements.filter(d => d.annee >= p.naissAnnee).forEach(d => ajouter(d.lieu));
+  });
+  if (!allPositions.length) return null;
+  const bounds = new google.maps.LatLngBounds();
+  allPositions.forEach(pos => bounds.extend(pos));
+  // Garantir une étendue minimale de ~10 km x 10 km (≈ 0.045° de chaque côté)
+  const MIN_DELTA = 0.045;
+  const ne = bounds.getNorthEast(), sw = bounds.getSouthWest();
+  const cLat = (ne.lat() + sw.lat()) / 2, cLng = (ne.lng() + sw.lng()) / 2;
+  if (ne.lat() - sw.lat() < MIN_DELTA * 2) {
+    bounds.extend({ lat: cLat + MIN_DELTA, lng: cLng });
+    bounds.extend({ lat: cLat - MIN_DELTA, lng: cLng });
+  }
+  if (ne.lng() - sw.lng() < MIN_DELTA * 2) {
+    bounds.extend({ lat: cLat, lng: cLng + MIN_DELTA });
+    bounds.extend({ lat: cLat, lng: cLng - MIN_DELTA });
+  }
+  return bounds;
 }
 
 function _loadGoogleMaps(key) {
@@ -215,8 +248,9 @@ function _locForPersonAtYear(p, year) {
   let lieu = p.lieuNaiss;
   let arrival = p.naissAnnee;
   for (const dep of p.deplacements) {
-    if (dep.annee <= year) { lieu = dep.lieu; arrival = dep.annee; }
-    else break;
+    if (dep.annee > year) break;
+    if (_geoForLieu(dep.lieu)?.lat == null) continue; // lieu sans position : la personne reste au précédent
+    lieu = dep.lieu; arrival = dep.annee;
   }
   return { lieu, arrival };
 }
@@ -329,13 +363,8 @@ function _updateCarteYearLabel() {
 function toggleCartePlay() {
   if (!_cartePlaying && _carteYear >= _carteYearMax) {
     // Recommencer depuis le début
-    Object.values(_carteAnimFrames).forEach(id => cancelAnimationFrame(id));
-    _carteAnimFrames = {};
-    Object.values(_carteMarkers).forEach(m => { m.marker.map = null; m.lat = null; m.lng = null; });
-    _carteYear = _carteYearMin;
-    const slider = document.getElementById('carte-slider');
-    if (slider) slider.value = _carteYear;
-    _updateCarteYearLabel();
+    _masquerMarqueurs();
+    _allerAnnee(_carteYearMin);
     _renderCarteYear(_carteYear);
   }
   _cartePlaying = !_cartePlaying;
